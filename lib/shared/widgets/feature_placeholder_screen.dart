@@ -3,17 +3,22 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Navigation shortcut displayed on foundation placeholder screens.
+/// Navigation or action shortcut displayed on foundation placeholder screens.
 final class PlaceholderRouteLink {
   const PlaceholderRouteLink({
     required this.label,
-    required this.location,
+    this.location,
+    this.onPressed,
     this.isPrimary = false,
     this.useGo = false,
-  });
+  }) : assert(
+         location != null || onPressed != null,
+         'Either location or onPressed must be provided.',
+       );
 
   final String label;
-  final String location;
+  final String? location;
+  final VoidCallback? onPressed;
   final bool isPrimary;
   final bool useGo;
 }
@@ -158,10 +163,16 @@ class FeaturePlaceholderScreen extends StatelessWidget {
   }
 
   void _navigate(BuildContext context, PlaceholderRouteLink link) {
+    if (link.onPressed != null) {
+      link.onPressed!();
+      return;
+    }
+    final target = link.location;
+    if (target == null) return;
     if (link.useGo) {
-      context.go(link.location);
+      context.go(target);
     } else {
-      context.push(link.location);
+      context.push(target);
     }
   }
 }

@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/user_profile.dart';
+import '../localization/app_locale.dart';
+import '../storage/locale_storage.dart';
 
 /// Root Owner session state holding auth boundary, locale, and deep-link replay.
 @immutable
@@ -62,8 +66,24 @@ final class SessionNotifier extends Notifier<SessionState> {
   @override
   SessionState build() => const SessionState();
 
+  /// Loads persisted UI locale (`en`, `ta`, `si`) on cold launch.
+  Future<void> loadSavedLocale() async {
+    final stored = await ref.read(localeStorageProvider).readLocaleCode();
+    if (stored == null || stored.isEmpty) return;
+    final normalized = AppLocale.fromCode(stored).code;
+    if (state.localeCode != normalized) {
+      state = state.copyWith(localeCode: normalized);
+    }
+  }
+
+  /// Updates the active locale immediately and persists it to `'selected_locale'`.
   void setLocale(String localeCode) {
-    state = state.copyWith(localeCode: localeCode);
+    final normalized = AppLocale.fromCode(localeCode).code;
+    state = state.copyWith(
+      localeCode: normalized,
+      user: state.user?.copyWith(preferredLanguage: normalized),
+    );
+    unawaited(ref.read(localeStorageProvider).saveLocaleCode(normalized));
   }
 
   void enterGuestMode() {
@@ -75,15 +95,29 @@ final class SessionNotifier extends Notifier<SessionState> {
   }
 
   void setAuthenticatedUser(UserProfile user) {
+    final effectiveLocale =
+        (user.preferredLanguage.isNotEmpty &&
+            (user.preferredLanguage == 'en' ||
+                user.preferredLanguage == 'ta' ||
+                user.preferredLanguage == 'si'))
+        ? user.preferredLanguage
+        : state.localeCode;
     state = state.copyWith(
       isAuthenticated: true,
       isGuest: false,
-      user: user.copyWith(isAuthenticated: true, isGuest: false),
+      localeCode: effectiveLocale,
+      user: user.copyWith(
+        isAuthenticated: true,
+        isGuest: false,
+        preferredLanguage: effectiveLocale,
+      ),
     );
   }
 
   void setIntendedRoute(String route) {
-    state = state.copyWith(intendedRoute: route);
+    if (isSafeInternalRoute(route)) {
+      state = state.copyWith(intendedRoute: route);
+    }
   }
 
   void clearIntendedRoute() {
@@ -92,6 +126,23 @@ final class SessionNotifier extends Notifier<SessionState> {
 
   void signOut() {
     state = SessionState(localeCode: state.localeCode);
+  }
+
+  /// Ensures post-auth deep-link replay never redirects to external URLs or auth loops.
+  static bool isSafeInternalRoute(String? route) {
+    if (route == null || route.isEmpty) return false;
+    if (!route.startsWith('/') || route.startsWith('//')) return false;
+    if (route.contains('://')) return false;
+    final uri = Uri.tryParse(route);
+    if (uri == null) return false;
+    final path = uri.path;
+    if (path == '/start' ||
+        path == '/language' ||
+        path == '/welcome' ||
+        path == '/auth') {
+      return false;
+    }
+    return true;
   }
 }
 

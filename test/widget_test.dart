@@ -7,13 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'BuildZyncOwnerApp boots to OWN-SCR-001 StartScreen placeholder',
+    'BuildZyncOwnerApp boots to StartScreen (OWN-SCR-001)',
     (tester) async {
       await tester.pumpWidget(const ProviderScope(child: BuildZyncOwnerApp()));
       await tester.pumpAndSettle();
 
-      expect(find.text('OWN-SCR-001'), findsOneWidget);
-      expect(find.text('BuildZync Owner'), findsOneWidget);
+      expect(find.text('Plan. Build. Stay in control.'), findsOneWidget);
+      expect(find.text('Get Started'), findsOneWidget);
+      expect(find.text('Skip to Welcome'), findsOneWidget);
     },
   );
 

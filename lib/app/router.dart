@@ -1,7 +1,14 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../core/localization/app_locale.dart';
+import '../core/state/session_provider.dart';
+import '../features/auth/application/auth_notifier.dart';
+import '../features/auth/presentation/auth_workspace_screen.dart';
+import '../features/auth/presentation/language_selection_screen.dart';
+import '../features/auth/presentation/start_screen.dart';
+import '../features/auth/presentation/welcome_screen.dart';
 import '../shared/widgets/feature_placeholder_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
@@ -26,11 +33,87 @@ const List<String> _workspaceTabScreenIds = [
   'OWN-SCR-025',
 ];
 
+/// Bridges Riverpod [sessionProvider] auth changes into GoRouter `refreshListenable`
+/// without rebuilding the [GoRouter] instance itself.
+final class _SessionRouterRefreshNotifier extends ChangeNotifier {
+  void notifyAuthStateChanged() {
+    notifyListeners();
+  }
+}
+
+bool _isPublicAuthEntryPath(String path) {
+  return path == AppRoutes.start ||
+      path == AppRoutes.language ||
+      path == AppRoutes.welcome ||
+      path == AppRoutes.auth;
+}
+
+bool _isGuestPermittedPath(String path) {
+  if (path == AppRoutes.explore || path == AppRoutes.account) {
+    return true;
+  }
+  if (path.startsWith('/contractor/') && !path.endsWith('/direct-intake')) {
+    final segments = Uri.parse(path).pathSegments;
+    return segments.length == 2 && segments.first == 'contractor';
+  }
+  return false;
+}
+
+/// Evaluates authentication and guest boundaries for every navigation event.
+String? evaluateAuthRedirect({
+  required SessionState session,
+  required GoRouterState state,
+}) {
+  final path = state.uri.path;
+
+  if (session.isAuthenticated) {
+    if (path == AppRoutes.start ||
+        path == AppRoutes.welcome ||
+        path == AppRoutes.auth) {
+      final fromParam = state.uri.queryParameters['from'];
+      if (SessionNotifier.isSafeInternalRoute(fromParam)) {
+        return fromParam;
+      }
+      if (SessionNotifier.isSafeInternalRoute(session.intendedRoute)) {
+        return session.intendedRoute;
+      }
+      return AppRoutes.home;
+    }
+    return null;
+  }
+
+  if (_isPublicAuthEntryPath(path)) {
+    return null;
+  }
+
+  if (_isGuestPermittedPath(path)) {
+    return session.isGuest ? null : AppRoutes.welcome;
+  }
+
+  final fromEncoded = Uri.encodeQueryComponent(state.uri.toString());
+  return '${AppRoutes.authPath(mode: 'login')}&from=$fromEncoded';
+}
+
 /// Root [GoRouter] provider aligned to the 33 approved Owner screens (`OWN-SCR-001`..`033`).
 final routerProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _SessionRouterRefreshNotifier();
+
+  ref.listen<SessionState>(sessionProvider, (previous, next) {
+    if (previous?.isAuthenticated != next.isAuthenticated ||
+        previous?.isGuest != next.isGuest) {
+      refreshNotifier.notifyAuthStateChanged();
+    }
+  });
+  ref.onDispose(refreshNotifier.dispose);
+
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: AppRoutes.start,
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final session = ref.read(sessionProvider);
+      return evaluateAuthRedirect(session: session, state: state);
+    },
     routes: [
       GoRoute(
         path: AppRoutes.projectsAlias,
@@ -38,79 +121,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.start,
-        builder: (context, state) => const FeaturePlaceholderScreen(
-          screenId: 'OWN-SCR-001',
-          title: 'BuildZync Owner',
-          subtitle: 'Brand Splash & Start Screen placeholder.',
-          showAppBar: false,
-          links: [
-            PlaceholderRouteLink(
-              label: 'Continue to Language Selection',
-              location: AppRoutes.language,
-              isPrimary: true,
-              useGo: true,
-            ),
-            PlaceholderRouteLink(
-              label: 'Go to Welcome Gate',
-              location: AppRoutes.welcome,
-              useGo: true,
-            ),
-          ],
-        ),
+        builder: (context, state) => const StartScreen(),
       ),
       GoRoute(
         path: AppRoutes.language,
-        builder: (context, state) => const FeaturePlaceholderScreen(
-          screenId: 'OWN-SCR-002',
-          title: 'Language Selection',
-          subtitle: 'Trilingual onboarding (English / தமிழ் / සිංහල).',
-          links: [
-            PlaceholderRouteLink(
-              label: 'Continue to Welcome',
-              location: AppRoutes.welcome,
-              isPrimary: true,
-              useGo: true,
-            ),
-          ],
-        ),
+        builder: (context, state) => const LanguageSelectionScreen(),
       ),
       GoRoute(
         path: AppRoutes.welcome,
-        builder: (context, state) => FeaturePlaceholderScreen(
-          screenId: 'OWN-SCR-003',
-          title: 'Welcome & Guest Entry',
-          subtitle: 'Browse CIDA-verified contractors as guest or sign in.',
-          links: [
-            const PlaceholderRouteLink(
-              label: 'Explore Contractors (Guest)',
-              location: AppRoutes.explore,
-              isPrimary: true,
-              useGo: true,
-            ),
-            PlaceholderRouteLink(
-              label: 'Sign In / Register',
-              location: AppRoutes.authPath(),
-            ),
-          ],
-        ),
+        builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(
         path: AppRoutes.auth,
         builder: (context, state) {
           final mode = state.uri.queryParameters['mode'] ?? 'login';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-004',
-            title: 'Auth Workspace',
-            subtitle: 'Google OIDC, Owner login, registration, OTP & recovery.',
-            routeParams: {'mode': mode},
-            links: const [
-              PlaceholderRouteLink(
-                label: 'Enter Owner Home',
-                location: AppRoutes.home,
-                isPrimary: true,
-                useGo: true,
-              ),
-            ],
+          final from = state.uri.queryParameters['from'];
+          return AuthWorkspaceScreen(
+            initialMode: mode,
+            redirectFrom: from,
           );
         },
       ),
@@ -124,11 +152,45 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.account,
-        builder: (context, state) => const FeaturePlaceholderScreen(
-          screenId: 'OWN-SCR-033',
-          title: 'Account & App Settings',
-          subtitle: 'Owner profile, language preferences & linked identities.',
-        ),
+        builder: (context, state) {
+          return Consumer(
+            builder: (context, ref, _) {
+              final session = ref.watch(sessionProvider);
+              final locale = AppLocale.fromCode(session.localeCode);
+              return FeaturePlaceholderScreen(
+                screenId: 'OWN-SCR-033',
+                title: 'Account & App Settings',
+                subtitle: session.isAuthenticated
+                    ? 'Signed in as ${session.user?.name ?? 'Owner'} (${session.user?.email ?? ''}).'
+                    : 'Guest browsing mode. Sign in to unlock projects and quotes.',
+                routeParams: {
+                  'mode': session.isAuthenticated ? 'Authenticated' : 'Guest',
+                  'language': locale.displayLabel,
+                },
+                links: [
+                  const PlaceholderRouteLink(
+                    label: 'Change App Language',
+                    location: AppRoutes.language,
+                  ),
+                  if (session.isAuthenticated)
+                    PlaceholderRouteLink(
+                      label: 'Sign Out',
+                      isPrimary: true,
+                      onPressed: () {
+                        ref.read(authNotifierProvider.notifier).signOut();
+                      },
+                    )
+                  else
+                    PlaceholderRouteLink(
+                      label: 'Sign In / Register',
+                      location: AppRoutes.authPath(),
+                      isPrimary: true,
+                    ),
+                ],
+              );
+            },
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.contractorProfile,
@@ -453,20 +515,39 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: AppRoutes.home,
-            builder: (context, state) => FeaturePlaceholderScreen(
-              screenId: 'OWN-SCR-005',
-              title: 'Owner Home Dashboard',
-              subtitle:
-                  'Portfolio KPIs, pending Owner actions & active projects.',
-              showAppBar: false,
-              links: [
-                PlaceholderRouteLink(
-                  label: 'Create Project (Step 1)',
-                  location: AppRoutes.projectCreateBasicPath(),
-                  isPrimary: true,
-                ),
-              ],
-            ),
+            builder: (context, state) {
+              return Consumer(
+                builder: (context, ref, _) {
+                  final session = ref.watch(sessionProvider);
+                  final locale = AppLocale.fromCode(session.localeCode);
+                  return FeaturePlaceholderScreen(
+                    screenId: 'OWN-SCR-005',
+                    title: 'Owner Home Dashboard',
+                    subtitle:
+                        'Portfolio KPIs, pending Owner actions & active projects.',
+                    showAppBar: false,
+                    routeParams: {
+                      'owner': session.user?.name ?? 'Project Owner',
+                      'email': session.user?.email ?? '',
+                      'locale': locale.displayLabel,
+                    },
+                    links: [
+                      PlaceholderRouteLink(
+                        label: 'Create Project (Step 1)',
+                        location: AppRoutes.projectCreateBasicPath(),
+                        isPrimary: true,
+                      ),
+                      PlaceholderRouteLink(
+                        label: 'Sign Out',
+                        onPressed: () {
+                          ref.read(authNotifierProvider.notifier).signOut();
+                        },
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
           ),
           GoRoute(
             path: AppRoutes.explore,

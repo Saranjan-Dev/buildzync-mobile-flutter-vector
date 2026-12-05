@@ -1,12 +1,15 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../core/localization/app_strings.dart';
+import '../core/state/session_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../shared/widgets/global_app_header.dart';
 import 'app_routes.dart';
 
 /// Persistent 3-destination navigation shell (`Home`, `Explore`, `My Projects`).
-class GlobalShellScaffold extends StatelessWidget {
+class GlobalShellScaffold extends ConsumerWidget {
   const GlobalShellScaffold({super.key, required this.child});
 
   final Widget child;
@@ -17,21 +20,23 @@ class GlobalShellScaffold extends StatelessWidget {
     return 0;
   }
 
-  static String _titleForIndex(int index) {
+  static String _titleForIndex(int index, AppStrings strings) {
     return switch (index) {
-      1 => 'Explore Contractors',
-      2 => 'My Projects',
-      _ => 'BuildZync Owner',
+      1 => strings.shellExploreTitle,
+      2 => strings.shellProjectsTitle,
+      _ => strings.shellHomeTitle,
     };
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final currentPath = GoRouterState.of(context).uri.path;
     final currentIndex = _indexForPath(currentPath);
+    final localeCode = ref.watch(sessionProvider.select((s) => s.localeCode));
+    final strings = AppStrings.of(localeCode);
 
     return Scaffold(
-      appBar: GlobalAppHeader(title: _titleForIndex(currentIndex)),
+      appBar: GlobalAppHeader(title: _titleForIndex(currentIndex, strings)),
       body: child,
       bottomNavigationBar: NavigationBar(
         backgroundColor: AppColors.surface,
@@ -47,21 +52,24 @@ class GlobalShellScaffold extends StatelessWidget {
               context.go(AppRoutes.myProjects);
           }
         },
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: AppColors.primary),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home, color: AppColors.primary),
+            label: strings.navHome,
           ),
           NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore, color: AppColors.primary),
-            label: 'Explore',
+            icon: const Icon(Icons.explore_outlined),
+            selectedIcon: const Icon(Icons.explore, color: AppColors.primary),
+            label: strings.navExplore,
           ),
           NavigationDestination(
-            icon: Icon(Icons.apartment_outlined),
-            selectedIcon: Icon(Icons.apartment, color: AppColors.primary),
-            label: 'My Projects',
+            icon: const Icon(Icons.apartment_outlined),
+            selectedIcon: const Icon(
+              Icons.apartment,
+              color: AppColors.primary,
+            ),
+            label: strings.navMyProjects,
           ),
         ],
       ),
