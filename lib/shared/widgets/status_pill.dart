@@ -235,6 +235,156 @@ class StatusPill extends StatelessWidget {
     };
   }
 
+  factory StatusPill.forMilestoneStatus(MilestoneStatus status, {Key? key}) {
+    return switch (status) {
+      MilestoneStatus.planned => StatusPill(
+        key: key,
+        label: 'Planned',
+        foregroundColor: AppColors.textSecondary,
+        backgroundColor: AppColors.neutralLight,
+        borderColor: AppColors.cardBorder,
+      ),
+      MilestoneStatus.inProgress => StatusPill(
+        key: key,
+        label: 'In Progress',
+        foregroundColor: AppColors.info,
+        backgroundColor: AppColors.infoLight,
+        borderColor: AppColors.info.withValues(alpha: 0.3),
+      ),
+      MilestoneStatus.reported => StatusPill(
+        key: key,
+        label: 'Ready for Verification',
+        foregroundColor: AppColors.primaryDark,
+        backgroundColor: AppColors.primaryLight,
+        borderColor: AppColors.primary.withValues(alpha: 0.35),
+      ),
+      MilestoneStatus.inspected => StatusPill(
+        key: key,
+        label: 'Inspected',
+        foregroundColor: AppColors.warning,
+        backgroundColor: AppColors.warningLight,
+        borderColor: AppColors.warningBorder,
+      ),
+      MilestoneStatus.accepted => StatusPill(
+        key: key,
+        label: 'Accepted',
+        foregroundColor: AppColors.successBadgeText,
+        backgroundColor: AppColors.successLight,
+        borderColor: AppColors.success.withValues(alpha: 0.35),
+        icon: Icons.verified_outlined,
+      ),
+      MilestoneStatus.rejected => StatusPill(
+        key: key,
+        label: 'Rejected',
+        foregroundColor: AppColors.error,
+        backgroundColor: AppColors.errorLight,
+        borderColor: AppColors.error.withValues(alpha: 0.3),
+      ),
+      MilestoneStatus.delayed => StatusPill(
+        key: key,
+        label: 'Delayed',
+        foregroundColor: AppColors.warning,
+        backgroundColor: AppColors.warningLight,
+        borderColor: AppColors.warningBorder,
+      ),
+    };
+  }
+
+  factory StatusPill.forClaimStatus(ClaimStatus status, {Key? key}) {
+    return switch (status) {
+      ClaimStatus.draft => StatusPill(
+        key: key,
+        label: 'Draft',
+        foregroundColor: AppColors.textSecondary,
+        backgroundColor: AppColors.neutralLight,
+        borderColor: AppColors.cardBorder,
+      ),
+      ClaimStatus.submitted => StatusPill(
+        key: key,
+        label: 'Pending Approval',
+        foregroundColor: AppColors.primaryDark,
+        backgroundColor: AppColors.primaryLight,
+        borderColor: AppColors.primary.withValues(alpha: 0.35),
+      ),
+      ClaimStatus.clarificationRequested => StatusPill(
+        key: key,
+        label: 'Clarification Needed',
+        foregroundColor: AppColors.warning,
+        backgroundColor: AppColors.warningLight,
+        borderColor: AppColors.warningBorder,
+      ),
+      ClaimStatus.approved => StatusPill(
+        key: key,
+        label: 'Approved · Awaiting Transfer',
+        foregroundColor: AppColors.info,
+        backgroundColor: AppColors.infoLight,
+        borderColor: AppColors.info.withValues(alpha: 0.3),
+      ),
+      ClaimStatus.rejected => StatusPill(
+        key: key,
+        label: 'Rejected',
+        foregroundColor: AppColors.error,
+        backgroundColor: AppColors.errorLight,
+        borderColor: AppColors.error.withValues(alpha: 0.3),
+      ),
+      ClaimStatus.paidSent => StatusPill(
+        key: key,
+        label: 'Payment Sent · Pending Verification',
+        foregroundColor: AppColors.warning,
+        backgroundColor: AppColors.warningLight,
+        borderColor: AppColors.warningBorder,
+      ),
+      ClaimStatus.paidAcknowledged => StatusPill(
+        key: key,
+        label: 'Paid & Verified',
+        foregroundColor: AppColors.successBadgeText,
+        backgroundColor: AppColors.successLight,
+        borderColor: AppColors.success.withValues(alpha: 0.35),
+        icon: Icons.check_circle_outline_rounded,
+      ),
+      ClaimStatus.disputed => StatusPill(
+        key: key,
+        label: 'Disputed',
+        foregroundColor: AppColors.error,
+        backgroundColor: AppColors.errorLight,
+        borderColor: AppColors.error.withValues(alpha: 0.3),
+      ),
+    };
+  }
+
+  factory StatusPill.forWorkTaskStatus(WorkTaskStatus status, {Key? key}) {
+    return switch (status) {
+      WorkTaskStatus.planned => StatusPill(
+        key: key,
+        label: 'Planned',
+        foregroundColor: AppColors.textSecondary,
+        backgroundColor: AppColors.neutralLight,
+        borderColor: AppColors.cardBorder,
+      ),
+      WorkTaskStatus.inProgress => StatusPill(
+        key: key,
+        label: 'In Progress',
+        foregroundColor: AppColors.info,
+        backgroundColor: AppColors.infoLight,
+        borderColor: AppColors.info.withValues(alpha: 0.3),
+      ),
+      WorkTaskStatus.blocked => StatusPill(
+        key: key,
+        label: 'Blocked',
+        foregroundColor: AppColors.error,
+        backgroundColor: AppColors.errorLight,
+        borderColor: AppColors.error.withValues(alpha: 0.3),
+      ),
+      WorkTaskStatus.completed => StatusPill(
+        key: key,
+        label: 'Completed',
+        foregroundColor: AppColors.successBadgeText,
+        backgroundColor: AppColors.successLight,
+        borderColor: AppColors.success.withValues(alpha: 0.35),
+      ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(

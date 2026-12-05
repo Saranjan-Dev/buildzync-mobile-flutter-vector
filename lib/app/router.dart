@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/localization/app_locale.dart';
 import '../core/state/session_provider.dart';
+import '../features/agreement/presentation/agreement_review_screen.dart';
 import '../features/auth/application/auth_notifier.dart';
 import '../features/auth/presentation/auth_workspace_screen.dart';
 import '../features/auth/presentation/language_selection_screen.dart';
@@ -12,6 +13,9 @@ import '../features/auth/presentation/welcome_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
 import '../features/discovery/presentation/contractor_directory_screen.dart';
 import '../features/discovery/presentation/contractor_profile_screen.dart';
+import '../features/documents/presentation/document_detail_screen.dart';
+import '../features/finance/presentation/milestone_claim_detail_screen.dart';
+import '../features/progress/presentation/milestone_detail_screen.dart';
 import '../features/projects/presentation/create_project_basic_screen.dart';
 import '../features/projects/presentation/create_project_finance_screen.dart';
 import '../features/projects/presentation/my_projects_screen.dart';
@@ -20,6 +24,7 @@ import '../features/quotations/presentation/quotation_detail_screen.dart';
 import '../features/quotations/presentation/quotation_inbox_screen.dart';
 import '../features/tenders/presentation/tender_composer_screen.dart';
 import '../features/tenders/presentation/tender_tracking_screen.dart';
+import '../features/workspace/presentation/project_workspace_overview_screen.dart';
 import '../shared/widgets/feature_placeholder_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
@@ -27,22 +32,6 @@ import 'app_shell.dart';
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 final GlobalKey<NavigatorState> _shellNavigatorKey =
     GlobalKey<NavigatorState>();
-
-const List<String> _workspaceTabNames = [
-  'Overview',
-  'Progress',
-  'Documents',
-  'Finance',
-  'Actions',
-];
-
-const List<String> _workspaceTabScreenIds = [
-  'OWN-SCR-018',
-  'OWN-SCR-019',
-  'OWN-SCR-021',
-  'OWN-SCR-023',
-  'OWN-SCR-025',
-];
 
 /// Bridges Riverpod [sessionProvider] auth changes into GoRouter `refreshListenable`
 /// without rebuilding the [GoRouter] instance itself.
@@ -291,24 +280,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final quoteId = state.pathParameters['quoteId'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-017',
-            title: 'Agreement Review & Dual Confirmation',
-            subtitle: 'Review immutable contract terms & record confirmation.',
-            routeParams: {'projectId': id, 'quoteId': quoteId},
-          );
+          return AgreementReviewScreen(projectId: id, quotationId: quoteId);
         },
       ),
       GoRoute(
         path: AppRoutes.agreementDirect,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-017',
-            title: 'Agreement Review (Direct)',
-            subtitle: 'Review direct agreement terms & dual confirmation.',
-            routeParams: {'projectId': id},
-          );
+          return AgreementReviewScreen(projectId: id);
         },
       ),
       GoRoute(
@@ -317,11 +296,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = state.pathParameters['id'] ?? '';
           final rawTab = int.tryParse(state.uri.queryParameters['tab'] ?? '0');
           final tabIndex = (rawTab ?? 0).clamp(0, 4);
-          return FeaturePlaceholderScreen(
-            screenId: _workspaceTabScreenIds[tabIndex],
-            title: 'Project Workspace — ${_workspaceTabNames[tabIndex]}',
-            subtitle: 'Active Owner workspace (5-tab execution shell).',
-            routeParams: {'projectId': id, 'tab': '$tabIndex'},
+          return ProjectWorkspaceOverviewScreen(
+            projectId: id,
+            initialTabIndex: tabIndex,
           );
         },
       ),
@@ -330,13 +307,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final msId = state.pathParameters['msId'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-020',
-            title: 'Milestone & Task Inspection',
-            subtitle:
-                'Inspect PM-published photos, accept tasks or flag defects.',
-            routeParams: {'projectId': id, 'milestoneId': msId},
-          );
+          return MilestoneDetailScreen(projectId: id, milestoneId: msId);
         },
       ),
       GoRoute(
@@ -344,13 +315,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final msId = state.pathParameters['msId'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-020',
-            title: 'Milestone & Task Inspection',
-            subtitle:
-                'Inspect PM-published photos, accept tasks or flag defects.',
-            routeParams: {'projectId': id, 'milestoneId': msId},
-          );
+          return MilestoneDetailScreen(projectId: id, milestoneId: msId);
         },
       ),
       GoRoute(
@@ -358,12 +323,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final docId = state.pathParameters['docId'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-022',
-            title: 'Document Revision Detail',
-            subtitle: 'Preview published revisions and record acknowledgement.',
-            routeParams: {'projectId': id, 'documentId': docId},
-          );
+          return DocumentDetailScreen(projectId: id, documentId: docId);
         },
       ),
       GoRoute(
@@ -371,13 +331,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final claimId = state.pathParameters['claimId'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-024',
-            title: 'Milestone Claim & Payment Proof',
-            subtitle:
-                'Review claim breakdown, approve/reject, or attach bank slip.',
-            routeParams: {'projectId': id, 'claimId': claimId},
-          );
+          return MilestoneClaimDetailScreen(projectId: id, claimId: claimId);
         },
       ),
       GoRoute(

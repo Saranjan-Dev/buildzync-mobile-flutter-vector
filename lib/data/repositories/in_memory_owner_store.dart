@@ -1,6 +1,10 @@
 import '../../core/money/money.dart';
+import '../models/agreement.dart';
 import '../models/contractor.dart';
+import '../models/document.dart';
 import '../models/enums.dart';
+import '../models/finance.dart';
+import '../models/milestone.dart';
 import '../models/project.dart';
 import '../models/quotation.dart';
 import '../models/tender.dart';
@@ -22,6 +26,12 @@ final class InMemoryOwnerStore {
   final List<Contractor> contractors = [];
   final List<TenderInvitation> invitations = [];
   final List<Quotation> quotations = [];
+  final List<Agreement> agreements = [];
+  final List<Milestone> milestones = [];
+  final List<MilestoneTask> milestoneTasks = [];
+  final List<MilestoneClaim> milestoneClaims = [];
+  final List<ExternalPaymentRecord> externalPayments = [];
+  final List<ProjectDocument> documents = [];
 
   Future<void> delay() async {
     if (_simulatedLatency > Duration.zero) {
@@ -540,6 +550,440 @@ final class InMemoryOwnerStore {
             path: 'quotes/serendib_boq.pdf',
             sizeBytes: 1790000,
             isSharedWithContractors: true,
+          ),
+        ],
+      ),
+    ]);
+
+    _seedExecutionState();
+  }
+
+  void _seedExecutionState() {
+    agreements.addAll([
+      Agreement(
+        id: 'agr_active_01',
+        projectId: 'proj_active_01',
+        quotationId: 'quote_active_01',
+        quoteVersion: 2,
+        contractorId: 'org_apex',
+        contractorName: 'Apex Heritage Builders (Pvt) Ltd',
+        version: 1,
+        agreedTotal: Money.fromMajorUnits(27800000),
+        agreementDocumentName: 'BuildZync_Contract_Agreement_Thalawathugoda_v1.pdf',
+        ownerConfirmed: true,
+        ownerConfirmedAt: DateTime.utc(2026, 4, 10, 9, 15),
+        contractorConfirmed: true,
+        contractorConfirmedAt: DateTime.utc(2026, 4, 10, 11, 40),
+        isActivated: true,
+        rowVersion: 2,
+      ),
+    ]);
+
+    milestones.addAll([
+      Milestone(
+        id: 'ms_01_sub',
+        projectId: 'proj_active_01',
+        workPackageId: 'Substructure',
+        title: 'Stage 1: Substructure & Reinforced Foundations',
+        description:
+            'Excavation, blinding concrete, pad footings, tie beams, and damp-proof course.',
+        targetDate: DateTime.utc(2026, 6, 20),
+        weightPercentage: 22.0,
+        plannedValue: Money.fromMajorUnits(6116000),
+        status: MilestoneStatus.accepted,
+        reportedPercentComplete: 100,
+        acceptedPercentComplete: 100,
+        progressNotes:
+            'All footing cube tests passed 28-day strength verification. DPC inspected and accepted.',
+        snapshots: [
+          MilestoneSnapshot(
+            id: 'snap_ms1_1',
+            version: 1,
+            percentComplete: 100,
+            notes: 'Substructure completed ahead of monsoon schedule.',
+            photoUrls: const [
+              'site/ms1_footing_rebar.jpg',
+              'site/ms1_tiebeam_pour.jpg',
+            ],
+            publishedBy: 'Eng. Kasun Perera (PM)',
+            publishedAt: DateTime.utc(2026, 6, 18, 16, 30),
+          ),
+        ],
+        rowVersion: 3,
+      ),
+      Milestone(
+        id: 'ms_02_super',
+        projectId: 'proj_active_01',
+        workPackageId: 'Superstructure',
+        title: 'Stage 2: Ground & First Floor RC Frame',
+        description:
+            'Ground floor columns, staircase, first-floor slab casting, and masonry walls.',
+        targetDate: DateTime.utc(2026, 10, 15),
+        weightPercentage: 30.0,
+        plannedValue: Money.fromMajorUnits(8340000),
+        status: MilestoneStatus.reported,
+        reportedPercentComplete: 100,
+        acceptedPercentComplete: 67,
+        progressNotes:
+            'First-floor slab cured for 14 days and shuttering struck. Ready for Owner task verification.',
+        snapshots: [
+          MilestoneSnapshot(
+            id: 'snap_ms2_1',
+            version: 1,
+            percentComplete: 100,
+            notes: 'RC frame and internal blockwork completed per structural drawing S-204.',
+            photoUrls: const [
+              'site/ms2_slab_curing.jpg',
+              'site/ms2_columns_plumb.jpg',
+              'site/ms2_blockwork_west.jpg',
+            ],
+            publishedBy: 'Eng. Kasun Perera (PM)',
+            publishedAt: DateTime.utc(2026, 12, 2, 14, 15),
+          ),
+        ],
+        rowVersion: 2,
+      ),
+      Milestone(
+        id: 'ms_03_roof',
+        projectId: 'proj_active_01',
+        workPackageId: 'Roofing & MEP',
+        title: 'Stage 3: Roof Slab, Waterproofing & MEP Rough-In',
+        description:
+            'Roof slab casting, torch-on waterproofing, concealed electrical & PPR plumbing.',
+        targetDate: DateTime.utc(2027, 2, 10),
+        weightPercentage: 24.0,
+        plannedValue: Money.fromMajorUnits(6672000),
+        status: MilestoneStatus.inProgress,
+        reportedPercentComplete: 45,
+        acceptedPercentComplete: 0,
+        progressNotes:
+            'Roof beam formwork 80% complete; electrical conduit layout underway.',
+        rowVersion: 1,
+      ),
+      Milestone(
+        id: 'ms_04_finishes',
+        projectId: 'proj_active_01',
+        workPackageId: 'Finishes',
+        title: 'Stage 4: Plastering, Tiling, Joinery & Handover',
+        description:
+            'Internal/external plaster, porcelain floor tiling, timber doors, painting & commissioning.',
+        targetDate: DateTime.utc(2027, 6, 15),
+        weightPercentage: 24.0,
+        plannedValue: Money.fromMajorUnits(6672000),
+        status: MilestoneStatus.planned,
+        reportedPercentComplete: 0,
+        acceptedPercentComplete: 0,
+        progressNotes: 'Scheduled following MEP pressure testing.',
+        rowVersion: 1,
+      ),
+    ]);
+
+    milestoneTasks.addAll([
+      MilestoneTask(
+        id: 'task_ms1_1',
+        milestoneId: 'ms_01_sub',
+        projectId: 'proj_active_01',
+        title: 'Pad Footing Reinforcement & Concrete Pour',
+        assigneeName: 'Nimal Bandara (Site Supervisor)',
+        status: WorkTaskStatus.completed,
+        progressPercent: 100,
+        dueDate: DateTime.utc(2026, 5, 25),
+        completedAt: DateTime.utc(2026, 5, 24),
+        completionNote: 'Grade 25 ready-mix concrete poured with vibrator compaction.',
+        verificationPhotos: const [
+          'site/ms1_footing_rebar.jpg',
+          'site/ms1_concrete_pour.jpg',
+        ],
+        publishedToOwner: true,
+        ownerAccepted: true,
+        ownerAcceptedAt: DateTime.utc(2026, 5, 26),
+        rowVersion: 2,
+      ),
+      MilestoneTask(
+        id: 'task_ms2_1',
+        milestoneId: 'ms_02_super',
+        projectId: 'proj_active_01',
+        title: 'Ground Floor RC Columns & Staircase Casting',
+        assigneeName: 'Nimal Bandara (Site Supervisor)',
+        status: WorkTaskStatus.completed,
+        progressPercent: 100,
+        dueDate: DateTime.utc(2026, 9, 10),
+        completedAt: DateTime.utc(2026, 9, 9),
+        completionNote: 'Verticality verified with plumb bob; honeycombing-free finish.',
+        verificationPhotos: const [
+          'site/ms2_columns_plumb.jpg',
+          'site/ms2_staircase_sofit.jpg',
+        ],
+        publishedToOwner: true,
+        ownerAccepted: true,
+        ownerAcceptedAt: DateTime.utc(2026, 9, 12),
+        rowVersion: 2,
+      ),
+      MilestoneTask(
+        id: 'task_ms2_2',
+        milestoneId: 'ms_02_super',
+        projectId: 'proj_active_01',
+        title: 'First Floor Slab Reinforcement & Pond Curing',
+        assigneeName: 'Eng. Kasun Perera (PM)',
+        status: WorkTaskStatus.completed,
+        progressPercent: 100,
+        dueDate: DateTime.utc(2026, 10, 5),
+        completedAt: DateTime.utc(2026, 10, 4),
+        completionNote: '150mm slab cast in single pour; 14-day pond curing completed.',
+        verificationPhotos: const [
+          'site/ms2_slab_rebar.jpg',
+          'site/ms2_slab_curing.jpg',
+        ],
+        publishedToOwner: true,
+        ownerAccepted: false,
+        clarificationThread: const [
+          'ContractorPM: Structural engineer inspected reinforcement cover blocks before concrete pour.',
+        ],
+        rowVersion: 1,
+      ),
+      MilestoneTask(
+        id: 'task_ms2_3',
+        milestoneId: 'ms_02_super',
+        projectId: 'proj_active_01',
+        title: 'Ground & First Floor 6" Masonry Blockwork',
+        assigneeName: 'Nimal Bandara (Site Supervisor)',
+        status: WorkTaskStatus.completed,
+        progressPercent: 100,
+        dueDate: DateTime.utc(2026, 11, 28),
+        completedAt: DateTime.utc(2026, 11, 29),
+        completionNote: 'All lintels cast; door/window openings checked against Architectural Rev 3.',
+        verificationPhotos: const [
+          'site/ms2_blockwork_west.jpg',
+        ],
+        publishedToOwner: true,
+        ownerAccepted: false,
+        rowVersion: 1,
+      ),
+      // Unpublished internal task (must NOT appear in Owner view)
+      MilestoneTask(
+        id: 'task_ms2_internal',
+        milestoneId: 'ms_02_super',
+        projectId: 'proj_active_01',
+        title: 'Internal Shuttering Props Return Checklist',
+        assigneeName: 'Site Storekeeper',
+        status: WorkTaskStatus.inProgress,
+        progressPercent: 50,
+        dueDate: DateTime.utc(2026, 12, 8),
+        publishedToOwner: false,
+        rowVersion: 1,
+      ),
+      MilestoneTask(
+        id: 'task_ms3_1',
+        milestoneId: 'ms_03_roof',
+        projectId: 'proj_active_01',
+        title: 'Roof Beam Shuttering & Concealed Conduit Layout',
+        assigneeName: 'Nimal Bandara (Site Supervisor)',
+        status: WorkTaskStatus.inProgress,
+        progressPercent: 45,
+        dueDate: DateTime.utc(2027, 1, 15),
+        completionNote: 'Conduit drops aligned with kitchen & living lighting layout.',
+        verificationPhotos: const [
+          'site/ms3_conduit_layout.jpg',
+        ],
+        publishedToOwner: true,
+        ownerAccepted: false,
+        rowVersion: 1,
+      ),
+    ]);
+
+    milestoneClaims.addAll([
+      MilestoneClaim(
+        id: 'claim_01_sub',
+        projectId: 'proj_active_01',
+        milestoneId: 'ms_01_sub',
+        milestoneTitle: 'Stage 1: Substructure & Reinforced Foundations',
+        claimNumber: 'CLM-2026-001',
+        claimCategory: ClaimCategory.milestoneStage,
+        claimAmount: Money.fromMajorUnits(6116000),
+        plannedBaseCost: Money.fromMajorUnits(6116000),
+        variationExtraCost: Money.zero(),
+        unforeseenExtraCost: Money.zero(),
+        supportingEvidenceTitle: 'Substructure Valuation & Cube Test Certificate',
+        evidenceFiles: const [
+          'CLM001_Valuation_Sheet.pdf',
+          'Cube_Test_28Day_Report.pdf',
+        ],
+        status: ClaimStatus.paidAcknowledged,
+        submittedAt: DateTime.utc(2026, 6, 22, 10, 0),
+        approvedAt: DateTime.utc(2026, 6, 24, 15, 20),
+        rowVersion: 3,
+      ),
+      MilestoneClaim(
+        id: 'claim_02_super',
+        projectId: 'proj_active_01',
+        milestoneId: 'ms_02_super',
+        milestoneTitle: 'Stage 2: Ground & First Floor RC Frame',
+        claimNumber: 'CLM-2026-002',
+        claimCategory: ClaimCategory.milestoneStage,
+        claimAmount: Money.fromMajorUnits(8990000),
+        plannedBaseCost: Money.fromMajorUnits(8340000),
+        variationExtraCost: Money.fromMajorUnits(450000),
+        unforeseenExtraCost: Money.fromMajorUnits(200000),
+        extraCostReason:
+            'Approved Variation VAR-01 (cantilever balcony reinforcement) + unforeseen dewatering pump hire during November rains.',
+        supportingEvidenceTitle: 'Stage 2 QS Measurement Sheet & Steel Invoices',
+        evidenceFiles: const [
+          'CLM002_QS_Valuation.pdf',
+          'VAR01_Approved_Addendum.pdf',
+          'Dewatering_Hire_Receipt.pdf',
+        ],
+        status: ClaimStatus.submitted,
+        submittedAt: DateTime.utc(2026, 12, 3, 11, 30),
+        rowVersion: 1,
+      ),
+      MilestoneClaim(
+        id: 'claim_03_mat',
+        projectId: 'proj_active_01',
+        milestoneId: 'ms_03_roof',
+        milestoneTitle: 'Roof Waterproofing & PPR Pipe Material Advance',
+        claimNumber: 'CLM-2026-003',
+        claimCategory: ClaimCategory.materialAdvance,
+        claimAmount: Money.fromMajorUnits(1450000),
+        plannedBaseCost: Money.fromMajorUnits(1450000),
+        variationExtraCost: Money.zero(),
+        unforeseenExtraCost: Money.zero(),
+        supportingEvidenceTitle: 'Supplier Pro-Forma Invoice — Waterproofing & PPR',
+        evidenceFiles: const ['Supplier_ProForma_Waterproofing.pdf'],
+        status: ClaimStatus.approved,
+        submittedAt: DateTime.utc(2026, 12, 1, 9, 45),
+        approvedAt: DateTime.utc(2026, 12, 2, 17, 0),
+        rowVersion: 2,
+      ),
+    ]);
+
+    externalPayments.addAll([
+      ExternalPaymentRecord(
+        id: 'pay_001',
+        projectId: 'proj_active_01',
+        claimId: 'claim_01_sub',
+        amountSent: Money.fromMajorUnits(6116000),
+        amountAcknowledged: Money.fromMajorUnits(6116000),
+        dateSent: DateTime.utc(2026, 6, 25, 11, 10),
+        paymentMethod: 'Bank Transfer',
+        referenceNumber: 'COMB-20260625-88412',
+        receiptDocumentName: 'CommercialBank_Slip_CLM001.pdf',
+        contractorAcknowledged: true,
+        acknowledgedAt: DateTime.utc(2026, 6, 26, 9, 30),
+      ),
+    ]);
+
+    documents.addAll([
+      ProjectDocument(
+        id: 'doc_arch_01',
+        projectId: 'proj_active_01',
+        title: 'Ground & First Floor Architectural Working Drawings',
+        category: DocumentCategory.architectural,
+        revisions: [
+          DocumentRevision(
+            id: 'rev_arch_01_r2',
+            revision: 'Rev 2.0',
+            fileName: 'A-101_Working_Drawings_Rev2.pdf',
+            fileUrl: 'docs/proj_active_01/A-101_Rev2.pdf',
+            uploadedByName: 'Eng. Kasun Perera (PM)',
+            uploadedAt: DateTime.utc(2026, 5, 10, 10, 0),
+            techReviewerName: 'Archt. Dilani Silva',
+            techReviewDate: DateTime.utc(2026, 5, 11, 14, 0),
+            techReviewOutcome: 'Approved for Construction',
+            isPublishedToOwner: true,
+            isSuperseded: true,
+            requiresAcknowledgement: true,
+            isAcknowledgedByOwner: true,
+            acknowledgedAt: DateTime.utc(2026, 5, 12, 9, 0),
+          ),
+          DocumentRevision(
+            id: 'rev_arch_01_r3',
+            revision: 'Rev 3.0',
+            fileName: 'A-101_Working_Drawings_Rev3.pdf',
+            fileUrl: 'docs/proj_active_01/A-101_Rev3.pdf',
+            uploadedByName: 'Eng. Kasun Perera (PM)',
+            uploadedAt: DateTime.utc(2026, 12, 1, 15, 20),
+            techReviewerName: 'Archt. Dilani Silva',
+            techReviewDate: DateTime.utc(2026, 12, 2, 10, 0),
+            techReviewOutcome: 'Approved — Balcony Extension Reflected',
+            isPublishedToOwner: true,
+            requiresAcknowledgement: true,
+            isAcknowledgedByOwner: false,
+          ),
+        ],
+        comments: [
+          DocumentComment(
+            id: 'dcom_1',
+            authorRole: 'ContractorPM',
+            authorName: 'Eng. Kasun Perera',
+            text: 'Updated master bedroom balcony projection to 1.4m per VAR-01.',
+            revision: 'Rev 3.0',
+            timestamp: DateTime.utc(2026, 12, 2, 10, 15),
+          ),
+        ],
+      ),
+      ProjectDocument(
+        id: 'doc_struct_02',
+        projectId: 'proj_active_01',
+        title: 'First Floor & Roof Slab Structural Bar Bending Schedule',
+        category: DocumentCategory.structural,
+        revisions: [
+          DocumentRevision(
+            id: 'rev_struct_02_r1',
+            revision: 'Rev 1.1',
+            fileName: 'S-204_Slab_BBS_Rev1_1.pdf',
+            fileUrl: 'docs/proj_active_01/S-204_Rev1_1.pdf',
+            uploadedByName: 'Eng. Ruwan Fernando (Structural)',
+            uploadedAt: DateTime.utc(2026, 9, 18, 12, 0),
+            techReviewerName: 'Eng. Kasun Perera (PM)',
+            techReviewDate: DateTime.utc(2026, 9, 18, 16, 0),
+            techReviewOutcome: 'Verified for Site Execution',
+            isPublishedToOwner: true,
+            requiresAcknowledgement: true,
+            isAcknowledgedByOwner: true,
+            acknowledgedAt: DateTime.utc(2026, 9, 19, 8, 45),
+          ),
+        ],
+      ),
+      ProjectDocument(
+        id: 'doc_mep_03',
+        projectId: 'proj_active_01',
+        title: 'Electrical Conduit & Solar Provision Layout',
+        category: DocumentCategory.mep,
+        revisions: [
+          DocumentRevision(
+            id: 'rev_mep_03_r1',
+            revision: 'Rev 1.0',
+            fileName: 'MEP-301_Electrical_Solar_Rev1.pdf',
+            fileUrl: 'docs/proj_active_01/MEP-301_Rev1.pdf',
+            uploadedByName: 'Eng. Kasun Perera (PM)',
+            uploadedAt: DateTime.utc(2026, 12, 3, 9, 0),
+            techReviewerName: 'Eng. Tharindu Jayasinghe',
+            techReviewDate: DateTime.utc(2026, 12, 3, 13, 0),
+            techReviewOutcome: 'Published for Owner Review',
+            isPublishedToOwner: true,
+            requiresAcknowledgement: true,
+            isAcknowledgedByOwner: false,
+          ),
+        ],
+      ),
+      ProjectDocument(
+        id: 'doc_agr_04',
+        projectId: 'proj_active_01',
+        title: 'Executed Construction Contract Agreement (Signed)',
+        category: DocumentCategory.agreement,
+        revisions: [
+          DocumentRevision(
+            id: 'rev_agr_04_r1',
+            revision: 'v1.0 Final',
+            fileName: 'BuildZync_Contract_Agreement_Thalawathugoda_v1.pdf',
+            fileUrl: 'docs/proj_active_01/Agreement_v1.pdf',
+            uploadedByName: 'BuildZync Contract Engine',
+            uploadedAt: DateTime.utc(2026, 4, 10, 11, 45),
+            techReviewOutcome: 'Mutually Confirmed',
+            isPublishedToOwner: true,
+            requiresAcknowledgement: false,
+            isAcknowledgedByOwner: true,
+            acknowledgedAt: DateTime.utc(2026, 4, 10, 11, 45),
           ),
         ],
       ),
