@@ -55,6 +55,10 @@ abstract final class AppRoutes {
 
   // Typed URI helpers
   static String authPath({String mode = 'login'}) => '/auth?mode=$mode';
+  static String authResetPasswordPath({String? token}) =>
+      token != null && token.isNotEmpty
+      ? '/auth?mode=reset-password&token=${Uri.encodeQueryComponent(token)}'
+      : '/auth?mode=reset-password';
   static String contractorProfilePath(String contractorId) =>
       '/contractor/$contractorId';
   static String contractorDirectIntakePath(String contractorId) =>

@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/state/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/contractor.dart';
 import '../../../shared/widgets/document_preview_sheet.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../reviews/application/reviews_provider.dart';
+import '../../reviews/presentation/widgets/contractor_reviews_section.dart';
 import '../application/contractors_provider.dart';
 
 /// `OWN-SCR-007` — Contractor Public Profile (`/contractor/:id`).
@@ -55,6 +58,8 @@ class ContractorProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final contractorAsync = ref.watch(contractorDetailProvider(contractorId));
+    final reviewsSummary =
+        ref.watch(contractorReviewsProvider(contractorId)).valueOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -84,7 +89,7 @@ class ContractorProfileScreen extends ConsumerWidget {
         loading: () =>
             const LoadingStateView(message: 'Loading contractor profile...'),
         error: (error, _) => ErrorStateView(
-          message: error.toString(),
+          message: error is ApiException ? error.message : error.toString(),
           onRetry: () => ref.invalidate(contractorDetailProvider(contractorId)),
         ),
         data: (firm) {
@@ -96,13 +101,21 @@ class ContractorProfileScreen extends ConsumerWidget {
             );
           }
 
+          final effectiveRating = reviewsSummary?.ratingAvg ?? firm.rating;
+          final effectiveReviewCount =
+              reviewsSummary?.reviewCount ?? firm.reviewCount;
+
           return Column(
             children: [
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(AppTokens.space16),
                   children: [
-                    _HeroProfileCard(firm: firm),
+                    _HeroProfileCard(
+                      firm: firm,
+                      displayRating: effectiveRating,
+                      displayReviewCount: effectiveReviewCount,
+                    ),
                     const SizedBox(height: AppTokens.space16),
                     Card(
                       child: Padding(
@@ -183,65 +196,10 @@ class ContractorProfileScreen extends ConsumerWidget {
                         ),
                       ),
                     const SizedBox(height: AppTokens.space16),
-                    Text(
-                      'Verified Owner Reviews (${firm.verifiedReviews.length})',
-                      style: AppTypography.sectionHeading,
+                    ContractorReviewsSection(
+                      organisationId: firm.id,
+                      contractor: firm,
                     ),
-                    const SizedBox(height: AppTokens.space8),
-                    if (firm.verifiedReviews.isEmpty)
-                      const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(AppTokens.space16),
-                          child: Text(
-                            'No verified Owner reviews yet.',
-                            style: AppTypography.caption,
-                          ),
-                        ),
-                      )
-                    else
-                      ...firm.verifiedReviews.map(
-                        (review) => Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppTokens.space16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        review.author,
-                                        style: AppTypography.primaryBody
-                                            .copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ),
-                                    ),
-                                    Text(
-                                      '★ ${review.rating.toStringAsFixed(1)}',
-                                      style: AppTypography.badge.copyWith(
-                                        color: AppColors.primaryDark,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${review.project} · ${review.date}',
-                                  style: AppTypography.micro,
-                                ),
-                                const SizedBox(height: AppTokens.space8),
-                                Text(
-                                  review.comment,
-                                  style: AppTypography.secondaryBody,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -276,9 +234,15 @@ class ContractorProfileScreen extends ConsumerWidget {
 }
 
 class _HeroProfileCard extends StatelessWidget {
-  const _HeroProfileCard({required this.firm});
+  const _HeroProfileCard({
+    required this.firm,
+    required this.displayRating,
+    required this.displayReviewCount,
+  });
 
   final Contractor firm;
+  final double displayRating;
+  final int displayReviewCount;
 
   @override
   Widget build(BuildContext context) {
@@ -340,7 +304,9 @@ class _HeroProfileCard extends StatelessWidget {
               const SizedBox(width: AppTokens.space8),
               _StatChip(
                 label: 'Rating',
-                value: '${firm.rating.toStringAsFixed(1)}★',
+                value: displayReviewCount > 0
+                    ? '${displayRating.toStringAsFixed(1)}★'
+                    : 'New',
               ),
             ],
           ),

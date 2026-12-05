@@ -9,6 +9,7 @@ enum AuthValidationError {
   passwordMismatch,
   invalidOtp,
   invalidPhone,
+  invalidRecoveryToken,
   consentRequired,
 }
 
@@ -107,6 +108,17 @@ abstract final class AuthValidators {
     final digitsOnly = trimmed.replaceAll(RegExp(r'[\s+\-()]'), '');
     if (!_phoneDigitsRegex.hasMatch(digitsOnly)) {
       return AuthValidationError.invalidPhone;
+    }
+    return null;
+  }
+
+  static AuthValidationError? validateRecoveryToken(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return AuthValidationError.requiredField;
+    }
+    if (trimmed.length < 6) {
+      return AuthValidationError.invalidRecoveryToken;
     }
     return null;
   }

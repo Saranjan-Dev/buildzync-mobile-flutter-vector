@@ -10,6 +10,7 @@ export 'handover.dart';
 export 'milestone.dart';
 export 'project.dart';
 export 'quotation.dart';
+export 'review.dart';
 export 'tender.dart';
 export 'user_profile.dart';
 export 'variation.dart';

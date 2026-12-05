@@ -17,6 +17,7 @@ import 'api_notification_repository.dart';
 import 'api_owner_ai_service.dart';
 import 'api_project_repository.dart';
 import 'api_quotation_repository.dart';
+import 'api_review_repository.dart';
 import 'api_tender_repository.dart';
 import 'api_variation_repository.dart';
 import 'api_workspace_repository.dart';
@@ -41,6 +42,7 @@ import 'in_memory_owner_ai_service.dart';
 import 'in_memory_owner_store.dart';
 import 'in_memory_project_repository.dart';
 import 'in_memory_quotation_repository.dart';
+import 'in_memory_review_repository.dart';
 import 'in_memory_tender_repository.dart';
 import 'in_memory_variation_repository.dart';
 import 'in_memory_workspace_repository.dart';
@@ -50,6 +52,7 @@ import 'notification_repository.dart';
 import 'owner_ai_service.dart';
 import 'project_repository.dart';
 import 'quotation_repository.dart';
+import 'review_repository.dart';
 import 'tender_repository.dart';
 import 'variation_repository.dart';
 import 'workspace_repository.dart';
@@ -184,4 +187,11 @@ final fileUploadServiceProvider = Provider<FileUploadService>((ref) {
     return ApiFileUploadService(ref.watch(apiClientProvider));
   }
   return InMemoryFileUploadService(ref.watch(inMemoryOwnerStoreProvider));
+});
+
+final reviewRepositoryProvider = Provider<ReviewRepository>((ref) {
+  if (useLiveOwnerApi) {
+    return ApiReviewRepository(ref.watch(apiClientProvider));
+  }
+  return InMemoryReviewRepository(ref.watch(inMemoryOwnerStoreProvider));
 });

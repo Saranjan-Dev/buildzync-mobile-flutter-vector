@@ -1,3 +1,4 @@
+import '../../../core/network/api_envelope.dart';
 import '../../../data/models/user_profile.dart';
 import 'auth_models.dart';
 
@@ -18,11 +19,11 @@ abstract interface class AuthRepository {
     String? challengeId,
   });
 
-  /// Initiates password recovery; returns `true` identically for known and unknown
-  /// identifiers per non-enumeration security rule.
-  Future<bool> startRecovery(RecoveryStartRequest request);
+  /// Initiates password recovery; returns a non-enumeration acknowledgment
+  /// identically for known and unknown identifiers.
+  Future<RecoveryStartResponse> startRecovery(RecoveryStartRequest request);
 
-  Future<void> completeRecovery(RecoveryCompleteRequest request);
+  Future<CommandReceipt> completeRecovery(RecoveryCompleteRequest request);
 
   Future<AuthResult> refreshSession(RefreshSessionRequest request);
 

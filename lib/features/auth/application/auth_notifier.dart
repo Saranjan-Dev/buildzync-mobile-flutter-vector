@@ -284,13 +284,15 @@ final class AuthNotifier extends Notifier<AuthState> {
     );
 
     try {
-      await _repository.startRecovery(
+      final response = await _repository.startRecovery(
         RecoveryStartRequest(email: identifier),
       );
       state = state.copyWith(
         isLoading: false,
-        infoMessage:
-            'If an account matches that email or mobile number, a recovery code has been sent.',
+        pendingEmail: identifier.trim(),
+        infoMessage: response.message.isNotEmpty
+            ? response.message
+            : 'If an eligible account exists for this email address, password recovery instructions have been issued.',
       );
       return true;
     } on ApiException catch (e) {
@@ -304,6 +306,44 @@ final class AuthNotifier extends Notifier<AuthState> {
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'Unable to send recovery instructions. Please try again.',
+      );
+      return false;
+    }
+  }
+
+  /// Completes password recovery with a recovery token and new password.
+  Future<bool> completePasswordRecovery({
+    required String token,
+    required String newPassword,
+  }) async {
+    state = state.copyWith(
+      isLoading: true,
+      clearError: true,
+      clearInfo: true,
+    );
+
+    try {
+      await _repository.completeRecovery(
+        RecoveryCompleteRequest(token: token, newPassword: newPassword),
+      );
+      state = state.copyWith(
+        isLoading: false,
+        clearPendingRegistration: true,
+        infoMessage:
+            'Your password has been reset successfully. Please sign in with your new password.',
+      );
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _formatApiError(e),
+        errorTraceId: e.traceId,
+      );
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Unable to reset password right now. Please try again.',
       );
       return false;
     }

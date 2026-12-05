@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/formatting/formatters.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/enums.dart';
 import '../../../data/models/handover.dart';
@@ -11,6 +12,8 @@ import '../../../shared/widgets/document_preview_sheet.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/status_pill.dart';
 import '../../projects/application/projects_provider.dart';
+import '../../reviews/application/reviews_provider.dart';
+import '../../reviews/presentation/widgets/submit_contractor_review_sheet.dart';
 import '../application/handover_provider.dart';
 
 /// `OWN-SCR-031` — Digital Handover & Contractor Review Portal
@@ -27,6 +30,11 @@ class DigitalHandoverScreen extends ConsumerStatefulWidget {
 
 class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
   bool _isMutating = false;
+
+  String _formatError(Object error) {
+    if (error is ApiException) return error.message;
+    return error.toString();
+  }
 
   Future<void> _acknowledgeHandover(DigitalHandover handover) async {
     final confirmed = await showDialog<bool>(
@@ -71,7 +79,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+      ).showSnackBar(SnackBar(content: Text(_formatError(e))));
     } finally {
       if (mounted) setState(() => _isMutating = false);
     }
@@ -153,7 +161,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text(e.toString())));
+          ).showSnackBar(SnackBar(content: Text(_formatError(e))));
         }
       } finally {
         if (mounted) setState(() => _isMutating = false);
@@ -162,144 +170,38 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
     controller.dispose();
   }
 
-  Future<void> _openContractorReviewSheet(DigitalHandover handover) async {
-    final commentController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    var selectedRating = 5.0;
-    var isSubmitting = false;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTokens.radiusCard),
-        ),
-      ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (sheetContext, setModalState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppTokens.space20,
-                AppTokens.space20,
-                AppTokens.space20,
-                MediaQuery.of(sheetContext).viewInsets.bottom +
-                    AppTokens.space24,
-              ),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Contractor Review Portal',
-                      style: AppTypography.sectionHeading,
-                    ),
-                    const SizedBox(height: AppTokens.space4),
-                    const Text(
-                      'Verified Owner reviews are published only after handover acknowledgement.',
-                      style: AppTypography.caption,
-                    ),
-                    const SizedBox(height: AppTokens.space12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(5, (index) {
-                        final starValue = index + 1.0;
-                        return IconButton(
-                          key: Key('review_star_${index + 1}'),
-                          onPressed: isSubmitting
-                              ? null
-                              : () => setModalState(
-                                    () => selectedRating = starValue,
-                                  ),
-                          icon: Icon(
-                            selectedRating >= starValue
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            color: AppColors.warning,
-                            size: 32,
-                          ),
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: AppTokens.space8),
-                    TextFormField(
-                      key: const Key('handover_review_comment_field'),
-                      controller: commentController,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Your Verified Review *',
-                        hintText:
-                            'Share workmanship quality, schedule adherence, and communication feedback.',
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Please write a brief review.'
-                          : null,
-                    ),
-                    const SizedBox(height: AppTokens.space16),
-                    ElevatedButton(
-                      key: const Key('handover_review_submit_button'),
-                      onPressed: isSubmitting
-                          ? null
-                          : () async {
-                              if (!(formKey.currentState?.validate() ??
-                                  false)) {
-                                return;
-                              }
-                              setModalState(() => isSubmitting = true);
-                              try {
-                                await ref
-                                    .read(handoverActionsProvider.notifier)
-                                    .submitContractorReview(
-                                      projectId: widget.projectId,
-                                      handoverId: handover.id,
-                                      rating: selectedRating,
-                                      comment: commentController.text,
-                                    );
-                                if (!sheetContext.mounted) return;
-                                Navigator.of(sheetContext).pop();
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Verified contractor review published.',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              } catch (e) {
-                                if (sheetContext.mounted) {
-                                  setModalState(() => isSubmitting = false);
-                                }
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(e.toString())),
-                                  );
-                                }
-                              }
-                            },
-                      child: Text(
-                        isSubmitting ? 'Publishing...' : 'Publish Verified Review',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+  Future<void> _openContractorReviewSheet({
+    String? organisationId,
+    String? contractorName,
+  }) async {
+    final created = await showSubmitContractorReviewSheet(
+      context,
+      ref,
+      projectId: widget.projectId,
+      organisationId: organisationId,
+      contractorName: contractorName,
     );
-    commentController.dispose();
+    if (created != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Verified contractor review published.'),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final handoverAsync = ref.watch(projectHandoverProvider(widget.projectId));
     final project = ref.watch(projectDetailProvider(widget.projectId)).valueOrNull;
+    final submittedReview = ref
+        .watch(
+          projectSubmittedReviewProvider((
+            projectId: widget.projectId,
+            organisationId: project?.awardedContractorId,
+          )),
+        )
+        .valueOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -308,7 +210,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
         loading: () =>
             const LoadingStateView(message: 'Loading handover package...'),
         error: (err, _) => ErrorStateView(
-          message: err.toString(),
+          message: _formatError(err),
           onRetry: () =>
               ref.invalidate(projectHandoverProvider(widget.projectId)),
         ),
@@ -500,9 +402,11 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                   label: const Text('Return for Rectification'),
                 ),
               ],
-              if (handover.status == HandoverStatus.acknowledged) ...[
+              if (handover.status == HandoverStatus.acknowledged ||
+                  project?.status == ProjectStatus.completed ||
+                  project?.status == ProjectStatus.handedOver) ...[
                 const SizedBox(height: AppTokens.space16),
-                if (handover.ownerRating != null)
+                if (handover.ownerRating != null || submittedReview != null)
                   Card(
                     color: AppColors.successLight,
                     child: ListTile(
@@ -512,11 +416,13 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                         size: 28,
                       ),
                       title: Text(
-                        'Your Verified Review (${handover.ownerRating!.toStringAsFixed(1)} / 5.0)',
+                        'Your Verified Review (${(submittedReview?.rating ?? handover.ownerRating)!.toStringAsFixed(1)} / 5.0)',
                         style: AppTypography.cardTitle,
                       ),
                       subtitle: Text(
-                        handover.ownerReviewComment ?? '',
+                        submittedReview?.comment ??
+                            handover.ownerReviewComment ??
+                            '',
                         style: AppTypography.secondaryBody,
                       ),
                     ),
@@ -524,7 +430,10 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                 else
                   ElevatedButton.icon(
                     key: const Key('handover_open_review_button'),
-                    onPressed: () => _openContractorReviewSheet(handover),
+                    onPressed: () => _openContractorReviewSheet(
+                      organisationId: project?.awardedContractorId,
+                      contractorName: project?.awardedContractorName,
+                    ),
                     icon: const Icon(Icons.rate_review_outlined),
                     label: const Text('Rate & Review Contractor'),
                   ),

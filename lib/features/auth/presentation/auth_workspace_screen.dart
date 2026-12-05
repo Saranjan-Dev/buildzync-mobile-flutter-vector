@@ -22,28 +22,35 @@ enum AuthWorkspaceMode {
   login,
   register,
   otp,
-  recovery;
+  recovery,
+  resetPassword;
 
   static AuthWorkspaceMode fromQuery(String? raw) {
     return switch (raw?.trim().toLowerCase()) {
       'register' => AuthWorkspaceMode.register,
       'otp' => AuthWorkspaceMode.otp,
       'recovery' => AuthWorkspaceMode.recovery,
+      'reset-password' ||
+      'reset' ||
+      'recovery-complete' => AuthWorkspaceMode.resetPassword,
       _ => AuthWorkspaceMode.login,
     };
   }
 }
 
-/// `OWN-SCR-004` — Unified Owner Auth Workspace (`login`, `register`, `otp`, `recovery`).
+/// `OWN-SCR-004` — Unified Owner Auth Workspace
+/// (`login`, `register`, `otp`, `recovery`, `reset-password`).
 class AuthWorkspaceScreen extends ConsumerStatefulWidget {
   const AuthWorkspaceScreen({
     super.key,
     this.initialMode = 'login',
     this.redirectFrom,
+    this.initialToken,
   });
 
   final String initialMode;
   final String? redirectFrom;
+  final String? initialToken;
 
   @override
   ConsumerState<AuthWorkspaceScreen> createState() =>
@@ -55,6 +62,7 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
   final _registerFormKey = GlobalKey<FormState>();
   final _otpFormKey = GlobalKey<FormState>();
   final _recoveryFormKey = GlobalKey<FormState>();
+  final _resetPasswordFormKey = GlobalKey<FormState>();
   final _googleOnboardingFormKey = GlobalKey<FormState>();
 
   final _loginEmailCtrl = TextEditingController();
@@ -68,6 +76,9 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
 
   final _otpCtrl = TextEditingController();
   final _recoveryEmailCtrl = TextEditingController();
+  final _resetTokenCtrl = TextEditingController();
+  final _resetNewPasswordCtrl = TextEditingController();
+  final _resetConfirmPasswordCtrl = TextEditingController();
 
   final _googleNameCtrl = TextEditingController();
   final _googlePhoneCtrl = TextEditingController();
@@ -76,6 +87,8 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
   bool _obscureLoginPassword = true;
   bool _obscureRegisterPassword = true;
   bool _obscureConfirmPassword = true;
+  bool _obscureResetPassword = true;
+  bool _obscureResetConfirmPassword = true;
   bool _googleConsentAccepted = false;
   bool _showGoogleConsentError = false;
 
@@ -86,6 +99,9 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
   void initState() {
     super.initState();
     _mode = AuthWorkspaceMode.fromQuery(widget.initialMode);
+    if (widget.initialToken != null && widget.initialToken!.trim().isNotEmpty) {
+      _resetTokenCtrl.text = widget.initialToken!.trim();
+    }
     if (SessionNotifier.isSafeInternalRoute(widget.redirectFrom)) {
       Future.microtask(() {
         if (!mounted) return;
@@ -99,9 +115,17 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
   @override
   void didUpdateWidget(covariant AuthWorkspaceScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialMode != widget.initialMode) {
+    if (oldWidget.initialMode != widget.initialMode ||
+        oldWidget.initialToken != widget.initialToken) {
       setState(() {
-        _mode = AuthWorkspaceMode.fromQuery(widget.initialMode);
+        if (oldWidget.initialMode != widget.initialMode) {
+          _mode = AuthWorkspaceMode.fromQuery(widget.initialMode);
+        }
+        if (oldWidget.initialToken != widget.initialToken &&
+            widget.initialToken != null &&
+            widget.initialToken!.trim().isNotEmpty) {
+          _resetTokenCtrl.text = widget.initialToken!.trim();
+        }
       });
     }
   }
@@ -118,6 +142,9 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
     _regConfirmPasswordCtrl.dispose();
     _otpCtrl.dispose();
     _recoveryEmailCtrl.dispose();
+    _resetTokenCtrl.dispose();
+    _resetNewPasswordCtrl.dispose();
+    _resetConfirmPasswordCtrl.dispose();
     _googleNameCtrl.dispose();
     _googlePhoneCtrl.dispose();
     super.dispose();
@@ -226,6 +253,30 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
         .read(authNotifierProvider.notifier)
         .requestPasswordRecovery(identifier: _recoveryEmailCtrl.text);
     if (sent && mounted) {
+      _resetNewPasswordCtrl.clear();
+      _resetConfirmPasswordCtrl.clear();
+      _switchMode(AuthWorkspaceMode.resetPassword, clearFeedback: false);
+    }
+  }
+
+  Future<void> _handleCompleteRecovery() async {
+    if (!(_resetPasswordFormKey.currentState?.validate() ?? false)) return;
+    final pendingEmail = ref.read(authNotifierProvider).pendingEmail;
+    final completed = await ref
+        .read(authNotifierProvider.notifier)
+        .completePasswordRecovery(
+          token: _resetTokenCtrl.text,
+          newPassword: _resetNewPasswordCtrl.text,
+        );
+    if (completed && mounted) {
+      _resetTokenCtrl.clear();
+      _resetNewPasswordCtrl.clear();
+      _resetConfirmPasswordCtrl.clear();
+      if (_loginEmailCtrl.text.trim().isEmpty &&
+          pendingEmail != null &&
+          pendingEmail.isNotEmpty) {
+        _loginEmailCtrl.text = pendingEmail;
+      }
       _switchMode(AuthWorkspaceMode.login, clearFeedback: false);
     }
   }
@@ -292,6 +343,8 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
       AuthValidationError.passwordMismatch => strings.errorPasswordMismatch,
       AuthValidationError.invalidOtp => strings.errorInvalidOtp,
       AuthValidationError.invalidPhone => strings.errorInvalidPhone,
+      AuthValidationError.invalidRecoveryToken =>
+        strings.errorInvalidRecoveryToken,
       AuthValidationError.consentRequired => strings.errorConsentRequired,
     };
   }
@@ -405,6 +458,8 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
                         strings,
                         authState,
                       ),
+                      AuthWorkspaceMode.resetPassword =>
+                        _buildResetPasswordForm(strings, authState),
                     },
             ),
           ),
@@ -436,6 +491,10 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
       AuthWorkspaceMode.recovery => (
         strings.authRecoveryTitle,
         strings.authRecoverySubtitle,
+      ),
+      AuthWorkspaceMode.resetPassword => (
+        strings.authResetPasswordTitle,
+        strings.authResetPasswordSubtitle,
       ),
     };
   }
@@ -820,14 +879,15 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
             enabled: !authState.isLoading,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.email],
             onFieldSubmitted: (_) => _handleRecovery(),
             decoration: InputDecoration(
-              labelText: strings.emailOrMobileLabel,
-              hintText: strings.emailOrMobileHint,
+              labelText: strings.emailLabel,
+              hintText: strings.emailHint,
               prefixIcon: const Icon(Icons.mark_email_read_outlined),
             ),
             validator: (value) => _mapValidationError(
-              AuthValidators.validateLoginIdentifier(value),
+              AuthValidators.validateEmail(value),
               strings,
             ),
           ),
@@ -848,7 +908,152 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
           ),
           const SizedBox(height: AppTokens.space12),
           TextButton(
+            key: const Key('recovery_enter_token_button'),
+            onPressed: authState.isLoading
+                ? null
+                : () => _switchMode(AuthWorkspaceMode.resetPassword),
+            child: Text(strings.haveRecoveryTokenCta),
+          ),
+          TextButton(
             key: const Key('recovery_back_to_login_button'),
+            onPressed: authState.isLoading
+                ? null
+                : () => _switchMode(AuthWorkspaceMode.login),
+            child: Text(strings.backToSignIn),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResetPasswordForm(AppStrings strings, AuthState authState) {
+    final pendingEmail = authState.pendingEmail?.trim() ?? '';
+
+    return Form(
+      key: _resetPasswordFormKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (pendingEmail.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(AppTokens.space12),
+              decoration: BoxDecoration(
+                color: AppColors.infoLight,
+                borderRadius: BorderRadius.circular(AppTokens.radiusInput),
+              ),
+              child: Text(
+                '${strings.otpSentTo}: $pendingEmail',
+                style: AppTypography.secondaryBody.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space16),
+          ],
+          TextFormField(
+            key: const Key('reset_token_field'),
+            controller: _resetTokenCtrl,
+            enabled: !authState.isLoading,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: strings.recoveryTokenLabel,
+              hintText: strings.recoveryTokenHint,
+              prefixIcon: const Icon(Icons.vpn_key_outlined),
+            ),
+            validator: (value) => _mapValidationError(
+              AuthValidators.validateRecoveryToken(value),
+              strings,
+            ),
+          ),
+          const SizedBox(height: AppTokens.space16),
+          TextFormField(
+            key: const Key('reset_new_password_field'),
+            controller: _resetNewPasswordCtrl,
+            enabled: !authState.isLoading,
+            obscureText: _obscureResetPassword,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.newPassword],
+            decoration: InputDecoration(
+              labelText: strings.newPasswordLabel,
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              suffixIcon: IconButton(
+                key: const Key('reset_password_visibility_toggle'),
+                onPressed: () {
+                  setState(() {
+                    _obscureResetPassword = !_obscureResetPassword;
+                  });
+                },
+                icon: Icon(
+                  _obscureResetPassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+              ),
+            ),
+            validator: (value) => _mapValidationError(
+              AuthValidators.validatePassword(value, requireStrong: true),
+              strings,
+            ),
+          ),
+          const SizedBox(height: AppTokens.space16),
+          TextFormField(
+            key: const Key('reset_confirm_password_field'),
+            controller: _resetConfirmPasswordCtrl,
+            enabled: !authState.isLoading,
+            obscureText: _obscureResetConfirmPassword,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _handleCompleteRecovery(),
+            decoration: InputDecoration(
+              labelText: strings.confirmPasswordLabel,
+              prefixIcon: const Icon(Icons.lock_reset_outlined),
+              suffixIcon: IconButton(
+                key: const Key('reset_confirm_visibility_toggle'),
+                onPressed: () {
+                  setState(() {
+                    _obscureResetConfirmPassword =
+                        !_obscureResetConfirmPassword;
+                  });
+                },
+                icon: Icon(
+                  _obscureResetConfirmPassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+              ),
+            ),
+            validator: (value) => _mapValidationError(
+              AuthValidators.validateConfirmPassword(
+                value,
+                _resetNewPasswordCtrl.text,
+              ),
+              strings,
+            ),
+          ),
+          const SizedBox(height: AppTokens.space20),
+          ElevatedButton(
+            key: const Key('reset_submit_button'),
+            onPressed: authState.isLoading ? null : _handleCompleteRecovery,
+            child: authState.isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: AppColors.textOnDark,
+                    ),
+                  )
+                : Text(strings.completePasswordReset),
+          ),
+          const SizedBox(height: AppTokens.space12),
+          TextButton(
+            key: const Key('reset_request_new_token_button'),
+            onPressed: authState.isLoading
+                ? null
+                : () => _switchMode(AuthWorkspaceMode.recovery),
+            child: Text(strings.requestNewRecoveryTokenCta),
+          ),
+          TextButton(
+            key: const Key('reset_back_to_login_button'),
             onPressed: authState.isLoading
                 ? null
                 : () => _switchMode(AuthWorkspaceMode.login),

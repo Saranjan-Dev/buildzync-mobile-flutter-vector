@@ -20,6 +20,7 @@ import 'package:buildzync_owner/data/repositories/in_memory_owner_ai_service.dar
 import 'package:buildzync_owner/data/repositories/in_memory_owner_store.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_project_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_quotation_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_review_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_tender_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_variation_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_workspace_repository.dart';
@@ -110,6 +111,7 @@ ProviderScope _buildTestApp({
       accountRepositoryProvider.overrideWithValue(InMemoryAccountRepository(store)),
       ownerAiServiceProvider.overrideWithValue(InMemoryOwnerAiService(store)),
       fileUploadServiceProvider.overrideWithValue(InMemoryFileUploadService(store)),
+      reviewRepositoryProvider.overrideWithValue(InMemoryReviewRepository(store)),
     ],
     child: const BuildZyncOwnerApp(),
   );
@@ -152,6 +154,16 @@ void main() {
         AuthValidationError.invalidOtp,
       );
       expect(AuthValidators.validateOtp('123456'), null);
+
+      expect(
+        AuthValidators.validateRecoveryToken(''),
+        AuthValidationError.requiredField,
+      );
+      expect(
+        AuthValidators.validateRecoveryToken('abc'),
+        AuthValidationError.invalidRecoveryToken,
+      );
+      expect(AuthValidators.validateRecoveryToken('rec_tok_123456'), null);
     });
   });
 
@@ -351,7 +363,7 @@ void main() {
         expect(tokenStorage.accessToken, isNull);
         expect(find.byKey(const Key('auth_error_banner')), findsOneWidget);
 
-        // Recovery mode
+        // Recovery mode: Step 1 (startRecovery) -> Step 2 (completeRecovery)
         await _tapVisible(
           tester,
           find.byKey(const Key('login_forgot_password_button')),
@@ -363,6 +375,37 @@ void main() {
         await _tapVisible(
           tester,
           find.byKey(const Key('recovery_submit_button')),
+        );
+        expect(find.byKey(const Key('auth_info_banner')), findsOneWidget);
+        expect(find.byKey(const Key('reset_token_field')), findsOneWidget);
+
+        // Invalid token shows RFC 7807 / ApiException error banner
+        await tester.enterText(
+          find.byKey(const Key('reset_token_field')),
+          'invalid',
+        );
+        await tester.enterText(
+          find.byKey(const Key('reset_new_password_field')),
+          'NewPass1234',
+        );
+        await tester.enterText(
+          find.byKey(const Key('reset_confirm_password_field')),
+          'NewPass1234',
+        );
+        await _tapVisible(
+          tester,
+          find.byKey(const Key('reset_submit_button')),
+        );
+        expect(find.byKey(const Key('auth_error_banner')), findsOneWidget);
+
+        // Valid token resets password and returns to Sign In with info banner
+        await tester.enterText(
+          find.byKey(const Key('reset_token_field')),
+          'valid_recovery_token_123',
+        );
+        await _tapVisible(
+          tester,
+          find.byKey(const Key('reset_submit_button')),
         );
         expect(find.byKey(const Key('auth_info_banner')), findsOneWidget);
         expect(find.byKey(const Key('login_identifier_field')), findsOneWidget);

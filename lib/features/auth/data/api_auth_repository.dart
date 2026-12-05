@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_envelope.dart';
 import '../../../data/models/user_profile.dart';
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
@@ -60,23 +61,20 @@ final class ApiAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<bool> startRecovery(RecoveryStartRequest request) {
-    return _apiClient.post<bool>(
+  Future<RecoveryStartResponse> startRecovery(RecoveryStartRequest request) {
+    return _apiClient.post<RecoveryStartResponse>(
       '/auth/recovery/start',
       data: request.toJson(),
-      parser: (data) {
-        final map = _asMap(data);
-        return map['accepted'] as bool? ?? true;
-      },
+      parser: (data) => RecoveryStartResponse.fromJson(_asMap(data)),
     );
   }
 
   @override
-  Future<void> completeRecovery(RecoveryCompleteRequest request) {
-    return _apiClient.post<void>(
+  Future<CommandReceipt> completeRecovery(RecoveryCompleteRequest request) {
+    return _apiClient.post<CommandReceipt>(
       '/auth/recovery/complete',
       data: request.toJson(),
-      parser: (_) {},
+      parser: (data) => CommandReceipt.fromJson(_asMap(data)),
     );
   }
 

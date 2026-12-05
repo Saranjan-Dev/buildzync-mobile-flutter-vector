@@ -66,6 +66,14 @@ final class ContractorReview {
     required this.date,
     required this.comment,
     this.isVerifiedOwner = true,
+    this.id = '',
+    this.projectId = '',
+    this.projectType = '',
+    this.organisationId = '',
+    this.punctualityRating,
+    this.qualityRating,
+    this.budgetRating,
+    this.createdAt,
   });
 
   final String author;
@@ -74,25 +82,64 @@ final class ContractorReview {
   final String date;
   final String comment;
   final bool isVerifiedOwner;
+  final String id;
+  final String projectId;
+  final String projectType;
+  final String organisationId;
+  final int? punctualityRating;
+  final int? qualityRating;
+  final int? budgetRating;
+  final DateTime? createdAt;
 
   factory ContractorReview.fromJson(Map<String, dynamic> json) {
+    final createdAt = tryParseDateTime(json['createdAt']);
+    final explicitDate = json['date'] as String?;
+    final resolvedDate = (explicitDate != null && explicitDate.isNotEmpty)
+        ? explicitDate
+        : (createdAt != null
+              ? createdAt.toLocal().toIso8601String().split('T').first
+              : '');
+
     return ContractorReview(
-      author: json['author'] as String? ?? '',
-      project: json['project'] as String? ?? '',
+      id: json['id'] as String? ?? '',
+      projectId: json['projectId'] as String? ?? '',
+      projectType: json['projectType'] as String? ?? '',
+      organisationId: json['organisationId'] as String? ?? '',
+      author:
+          json['reviewerName'] as String? ??
+          json['author'] as String? ??
+          'Verified Project Owner',
+      project:
+          json['projectTitle'] as String? ?? json['project'] as String? ?? '',
       rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
-      date: json['date'] as String? ?? '',
+      punctualityRating: (json['punctualityRating'] as num?)?.toInt(),
+      qualityRating: (json['qualityRating'] as num?)?.toInt(),
+      budgetRating: (json['budgetRating'] as num?)?.toInt(),
+      date: resolvedDate,
       comment: json['comment'] as String? ?? '',
-      isVerifiedOwner: json['isVerifiedOwner'] as bool? ?? true,
+      isVerifiedOwner:
+          json['verifiedByPlatform'] as bool? ??
+          json['isVerifiedOwner'] as bool? ??
+          true,
+      createdAt: createdAt,
     );
   }
 
   Map<String, dynamic> toJson() => {
+    if (id.isNotEmpty) 'id': id,
+    if (projectId.isNotEmpty) 'projectId': projectId,
+    if (projectType.isNotEmpty) 'projectType': projectType,
+    if (organisationId.isNotEmpty) 'organisationId': organisationId,
     'author': author,
     'project': project,
     'rating': rating,
+    if (punctualityRating != null) 'punctualityRating': punctualityRating,
+    if (qualityRating != null) 'qualityRating': qualityRating,
+    if (budgetRating != null) 'budgetRating': budgetRating,
     'date': date,
     'comment': comment,
     'isVerifiedOwner': isVerifiedOwner,
+    if (createdAt != null) 'createdAt': createdAt!.toUtc().toIso8601String(),
   };
 
   @override
@@ -100,16 +147,38 @@ final class ContractorReview {
       identical(this, other) ||
       other is ContractorReview &&
           runtimeType == other.runtimeType &&
+          id == other.id &&
+          projectId == other.projectId &&
+          projectType == other.projectType &&
+          organisationId == other.organisationId &&
           author == other.author &&
           project == other.project &&
           rating == other.rating &&
+          punctualityRating == other.punctualityRating &&
+          qualityRating == other.qualityRating &&
+          budgetRating == other.budgetRating &&
           date == other.date &&
           comment == other.comment &&
-          isVerifiedOwner == other.isVerifiedOwner;
+          isVerifiedOwner == other.isVerifiedOwner &&
+          createdAt == other.createdAt;
 
   @override
-  int get hashCode =>
-      Object.hash(author, project, rating, date, comment, isVerifiedOwner);
+  int get hashCode => Object.hash(
+    id,
+    projectId,
+    projectType,
+    organisationId,
+    author,
+    project,
+    rating,
+    punctualityRating,
+    qualityRating,
+    budgetRating,
+    date,
+    comment,
+    isVerifiedOwner,
+    createdAt,
+  );
 }
 
 @immutable

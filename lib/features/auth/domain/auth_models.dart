@@ -158,6 +158,31 @@ final class RecoveryStartRequest {
   Map<String, dynamic> toJson() => {'email': email.trim()};
 }
 
+/// Response DTO returned by `POST /api/v1/auth/recovery/start`.
+@immutable
+final class RecoveryStartResponse {
+  const RecoveryStartResponse({
+    required this.accepted,
+    required this.message,
+    this.timestampUtc,
+  });
+
+  final bool accepted;
+  final String message;
+  final DateTime? timestampUtc;
+
+  factory RecoveryStartResponse.fromJson(Map<String, dynamic> json) {
+    final rawTimestamp = json['timestampUtc'] as String?;
+    return RecoveryStartResponse(
+      accepted: json['accepted'] as bool? ?? true,
+      message: json['message'] as String? ?? '',
+      timestampUtc: rawTimestamp != null
+          ? DateTime.tryParse(rawTimestamp)
+          : null,
+    );
+  }
+}
+
 /// Request DTO for `POST /v1/auth/recovery/complete`.
 @immutable
 final class RecoveryCompleteRequest {

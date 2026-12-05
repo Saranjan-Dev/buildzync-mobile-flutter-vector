@@ -1,5 +1,6 @@
 import '../../core/money/money.dart';
 import '../../core/network/api_client.dart';
+import '../models/decision.dart';
 import '../models/document.dart';
 import '../models/enums.dart';
 import '../models/finance.dart';
@@ -58,6 +59,11 @@ final class ApiWorkspaceRepository implements WorkspaceRepository {
             ? DigitalHandover.fromJson(data)
             : null,
       ),
+      _safeGet<List<OwnerDecisionItem>>(
+        '/projects/$projectId/decisions',
+        fallback: const <OwnerDecisionItem>[],
+        parser: (data) => _parseList(data, OwnerDecisionItem.fromJson),
+      ),
     ]);
 
     final milestones = results[0] as List<Milestone>;
@@ -66,6 +72,7 @@ final class ApiWorkspaceRepository implements WorkspaceRepository {
     final documents = results[3] as List<ProjectDocument>;
     final variations = results[4] as List<VariationRequest>;
     final handover = results[5] as DigitalHandover?;
+    final decisions = results[6] as List<OwnerDecisionItem>;
 
     final acceptedMilestones = milestones
         .where((m) => m.status == MilestoneStatus.accepted)
@@ -109,6 +116,10 @@ final class ApiWorkspaceRepository implements WorkspaceRepository {
         )
         .length;
 
+    final pendingDecisionsCount = decisions
+        .where((d) => d.decisionResult == DecisionResult.pending)
+        .length;
+
     final verifiedPaidTotal =
         Money.tryFromJson(financeJson['totalVerifiedPaidMinorUnits']) ??
         Money.zero();
@@ -135,7 +146,7 @@ final class ApiWorkspaceRepository implements WorkspaceRepository {
       currentStagePercent: currentStage?.reportedPercentComplete ?? 0,
       pendingClaimsCount: pendingClaimsCount,
       pendingDocumentsCount: pendingDocumentsCount,
-      pendingDecisionsCount: 0,
+      pendingDecisionsCount: pendingDecisionsCount,
       pendingVariationsCount: pendingVariationsCount,
       unreadMessagesCount: 0,
       isHandoverReady:

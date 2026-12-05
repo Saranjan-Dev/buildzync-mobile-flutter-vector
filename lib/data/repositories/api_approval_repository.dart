@@ -37,16 +37,8 @@ final class ApiApprovalRepository implements ApprovalRepository {
     String projectId,
     String decisionId,
   ) async {
-    try {
-      return await _client.get<OwnerDecisionItem?>(
-        '/owner/projects/$projectId/decisions/$decisionId',
-        parser: (data) => data is Map<String, dynamic>
-            ? OwnerDecisionItem.fromJson(data)
-            : null,
-      );
-    } on NotFoundException {
-      return null;
-    }
+    final decisions = await getDecisions(projectId);
+    return decisions.where((d) => d.id == decisionId).firstOrNull;
   }
 
   @override
@@ -58,12 +50,12 @@ final class ApiApprovalRepository implements ApprovalRepository {
     required int expectedVersion,
   }) {
     return _client.post<OwnerDecisionItem>(
-      '/owner/projects/$projectId/decisions/$decisionId/select-option',
+      '/owner/projects/$projectId/decisions/$decisionId/select',
       data: {
         'selectedOptionId': optionId,
         if (ownerNotes != null && ownerNotes.trim().isNotEmpty)
-          'clientNotes': ownerNotes.trim(),
-        'expectedVersion': expectedVersion,
+          'ownerNotes': ownerNotes.trim(),
+        'expectedRowVersion': expectedVersion,
       },
       parser: (data) =>
           OwnerDecisionItem.fromJson(data as Map<String, dynamic>),

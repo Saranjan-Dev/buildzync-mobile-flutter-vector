@@ -91,6 +91,9 @@ final class InMemoryHandoverRepository implements HandoverRepository {
     required String handoverId,
     required double rating,
     required String comment,
+    int? punctualityRating,
+    int? qualityRating,
+    int? budgetRating,
   }) async {
     await _store.delay();
     if (rating < 1 || rating > 5) {
@@ -129,12 +132,20 @@ final class InMemoryHandoverRepository implements HandoverRepository {
       if (cIdx >= 0) {
         final firm = _store.contractors[cIdx];
         final newReview = ContractorReview(
+          id: 'rev_${now.millisecondsSinceEpoch}',
+          projectId: projectId,
+          projectType: project!.category,
+          organisationId: firm.id,
           author: _store.ownerProfile.name,
-          project: project!.title,
+          project: project.title,
           rating: rating,
+          punctualityRating: punctualityRating,
+          qualityRating: qualityRating,
+          budgetRating: budgetRating,
           date: now.toIso8601String().split('T').first,
           comment: comment.trim(),
           isVerifiedOwner: true,
+          createdAt: now,
         );
         final updatedReviews = [newReview, ...firm.verifiedReviews];
         final newCount = firm.reviewCount + 1;

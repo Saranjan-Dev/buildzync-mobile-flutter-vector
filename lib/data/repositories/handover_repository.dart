@@ -22,5 +22,8 @@ abstract interface class HandoverRepository {
     required String handoverId,
     required double rating,
     required String comment,
+    int? punctualityRating,
+    int? qualityRating,
+    int? budgetRating,
   });
 }

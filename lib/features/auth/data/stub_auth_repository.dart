@@ -1,3 +1,4 @@
+import '../../../core/network/api_envelope.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../data/models/user_profile.dart';
 import '../domain/auth_models.dart';
@@ -177,14 +178,42 @@ final class StubAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<bool> startRecovery(RecoveryStartRequest request) async {
+  Future<RecoveryStartResponse> startRecovery(
+    RecoveryStartRequest request,
+  ) async {
     await _delay();
-    return true;
+    return RecoveryStartResponse(
+      accepted: true,
+      message:
+          'If an eligible account exists for this email address, password recovery instructions have been issued.',
+      timestampUtc: DateTime.now().toUtc(),
+    );
   }
 
   @override
-  Future<void> completeRecovery(RecoveryCompleteRequest request) async {
+  Future<CommandReceipt> completeRecovery(
+    RecoveryCompleteRequest request,
+  ) async {
     await _delay();
+    final trimmedToken = request.token.trim();
+    if (trimmedToken.isEmpty ||
+        trimmedToken.length < 6 ||
+        trimmedToken.toLowerCase() == 'invalid') {
+      throw const UnauthorizedException(
+        message: 'Invalid or expired password recovery token.',
+      );
+    }
+    if (request.newPassword.length < 8) {
+      throw const ValidationException(
+        message: 'Password must be at least 8 characters.',
+      );
+    }
+    return CommandReceipt(
+      id: _currentProfile.id,
+      status: 'PasswordRecovered',
+      rowVersion: 2,
+      timestampUtc: DateTime.now().toUtc(),
+    );
   }
 
   @override

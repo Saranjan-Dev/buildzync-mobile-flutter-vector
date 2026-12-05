@@ -322,5 +322,118 @@ void main() {
       expect(budgetAi.estimatedMin.wholeMajorUnits, BigInt.from(20000000));
       expect(budgetAi.advisoryWarnings, ['Excludes piling']);
     });
+
+    test('RecoveryStartResponse, OwnerDecisionDetailResponse, and ContractorReviewsSummary map Phase-2 .NET 10 DTOs', () {
+      final recoveryStart = RecoveryStartResponse.fromJson({
+        'accepted': true,
+        'message': 'Instructions issued.',
+        'timestampUtc': '2026-12-05T12:00:00Z',
+      });
+      expect(recoveryStart.accepted, isTrue);
+      expect(recoveryStart.message, 'Instructions issued.');
+
+      final recoveryCompleteJson = const RecoveryCompleteRequest(
+        token: ' rec_tok_123 ',
+        newPassword: 'NewPassword123',
+      ).toJson();
+      expect(recoveryCompleteJson['token'], 'rec_tok_123');
+      expect(recoveryCompleteJson['newPassword'], 'NewPassword123');
+
+      final decision = OwnerDecisionItem.fromJson({
+        'id': 'dec_100',
+        'projectId': 'proj_1',
+        'decisionCode': 'DEC-AB12CD34',
+        'title': 'Living Room Floor Tiles',
+        'category': 'Flooring',
+        'description': 'Choose 600x600 porcelain finish.',
+        'dueDate': null,
+        'status': 'PendingOwnerSelection',
+        'rowVersion': 3,
+        'options': [
+          {
+            'id': 'opt_2',
+            'label': 'Rocell Pietra Matte',
+            'brand': 'Rocell',
+            'specification': '600x600mm Italian matte',
+            'costDeltaMinorUnits': '3400000',
+            'currency': 'LKR',
+            'leadTimeDays': 7,
+            'isRecommended': true,
+            'sortOrder': 2,
+          },
+          {
+            'id': 'opt_1',
+            'label': 'Lanka Tiles Classic',
+            'brand': 'Lanka Tiles',
+            'specification': '600x600mm satin',
+            'costDeltaMinorUnits': '-1500000',
+            'currency': 'LKR',
+            'leadTimeDays': 0,
+            'isRecommended': false,
+            'sortOrder': 1,
+          },
+        ],
+      });
+      expect(decision.decisionCode, 'DEC-AB12CD34');
+      expect(decision.dueDate, isNull);
+      expect(decision.decisionResult, DecisionResult.pending);
+      expect(decision.version, 3);
+      expect(decision.options.first.id, 'opt_1');
+      expect(decision.options.first.costImpact.isNegative, isTrue);
+      expect(decision.options.last.brand, 'Rocell');
+      expect(decision.options.last.costImpact, Money.fromJson('3400000'));
+
+      final emptyReviews = ContractorReviewsSummary.fromJson({
+        'organisationId': 'org_empty',
+        'tradingName': 'New Builders',
+        'ratingAvg': null,
+        'reviewCount': 0,
+        'reviews': {
+          'items': <dynamic>[],
+          'page': 1,
+          'pageSize': 20,
+          'totalCount': 0,
+          'hasMore': false,
+        },
+      });
+      expect(emptyReviews.ratingAvg, isNull);
+      expect(emptyReviews.reviewCount, 0);
+      expect(emptyReviews.reviews.items, isEmpty);
+
+      final reviewsSummary = ContractorReviewsSummary.fromJson({
+        'organisationId': 'org_1',
+        'tradingName': 'Apex Builders',
+        'ratingAvg': 4.85,
+        'reviewCount': 1,
+        'reviews': {
+          'items': [
+            {
+              'id': 'rev_1',
+              'projectId': 'proj_1',
+              'projectTitle': 'Galle Villa',
+              'projectType': 'Villa',
+              'organisationId': 'org_1',
+              'ownerUserId': 'usr_1',
+              'reviewerName': 'Amaya Fernando',
+              'rating': 5,
+              'punctualityRating': 5,
+              'qualityRating': 5,
+              'budgetRating': 4,
+              'comment': 'Clean handover.',
+              'verifiedByPlatform': true,
+              'createdAt': '2026-12-05T14:00:00Z',
+            },
+          ],
+          'page': 1,
+          'pageSize': 20,
+          'totalCount': 1,
+          'hasMore': false,
+        },
+      });
+      expect(reviewsSummary.ratingAvg, 4.85);
+      expect(reviewsSummary.reviews.items.single.author, 'Amaya Fernando');
+      expect(reviewsSummary.reviews.items.single.qualityRating, 5);
+      expect(reviewsSummary.reviews.items.single.isVerifiedOwner, isTrue);
+    });
   });
 }

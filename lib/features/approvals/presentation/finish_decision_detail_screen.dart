@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatting/formatters.dart';
 import '../../../core/money/money.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/decision.dart';
 import '../../../data/models/enums.dart';
@@ -65,6 +66,11 @@ class _FinishDecisionDetailScreenState
     }
   }
 
+  String _formatError(Object error) {
+    if (error is ApiException) return error.message;
+    return error.toString();
+  }
+
   Future<void> _confirmCuratedSelection(OwnerDecisionItem item) async {
     if (_selectedOptionId == null) return;
     setState(() => _isMutating = true);
@@ -82,11 +88,18 @@ class _FinishDecisionDetailScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Finish selection confirmed.')),
       );
+    } on ConflictException catch (e) {
+      ref.invalidate(decisionDetailProvider(_query));
+      ref.invalidate(projectDecisionsProvider(widget.projectId));
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+      ).showSnackBar(SnackBar(content: Text(_formatError(e))));
     } finally {
       if (mounted) setState(() => _isMutating = false);
     }
@@ -171,7 +184,7 @@ class _FinishDecisionDetailScreenState
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text(e.toString())));
+          ).showSnackBar(SnackBar(content: Text(_formatError(e))));
         }
       } finally {
         if (mounted) setState(() => _isMutating = false);
@@ -200,7 +213,7 @@ class _FinishDecisionDetailScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+      ).showSnackBar(SnackBar(content: Text(_formatError(e))));
     } finally {
       if (mounted) setState(() => _isMutating = false);
     }
@@ -239,7 +252,7 @@ class _FinishDecisionDetailScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+      ).showSnackBar(SnackBar(content: Text(_formatError(e))));
     } finally {
       if (mounted) setState(() => _isMutating = false);
     }
@@ -256,7 +269,7 @@ class _FinishDecisionDetailScreenState
         loading: () =>
             const LoadingStateView(message: 'Loading decision options...'),
         error: (err, _) => ErrorStateView(
-          message: err.toString(),
+          message: _formatError(err),
           onRetry: () => ref.invalidate(decisionDetailProvider(_query)),
         ),
         data: (item) {
@@ -280,22 +293,38 @@ class _FinishDecisionDetailScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(item.title, style: AppTypography.sectionHeading),
+                      if (item.description != null &&
+                          item.description!.trim().isNotEmpty) ...[
+                        const SizedBox(height: AppTokens.space4),
+                        Text(
+                          item.description!,
+                          style: AppTypography.secondaryBody,
+                        ),
+                      ],
                       const SizedBox(height: AppTokens.space8),
                       Wrap(
                         spacing: AppTokens.space8,
                         runSpacing: AppTokens.space8,
                         children: [
+                          if (item.decisionCode != null &&
+                              item.decisionCode!.isNotEmpty)
+                            StatusPill(
+                              label: item.decisionCode!,
+                              foregroundColor: AppColors.navy,
+                              backgroundColor: AppColors.neutralLight,
+                            ),
                           StatusPill(
                             label: item.category,
                             foregroundColor: AppColors.navy,
                             backgroundColor: AppColors.neutralLight,
                           ),
-                          StatusPill(
-                            label:
-                                'Due ${DateFormatter.formatDate(item.dueDate)}',
-                            foregroundColor: AppColors.info,
-                            backgroundColor: AppColors.infoLight,
-                          ),
+                          if (item.dueDate != null)
+                            StatusPill(
+                              label:
+                                  'Due ${DateFormatter.formatDate(item.dueDate!)}',
+                              foregroundColor: AppColors.info,
+                              backgroundColor: AppColors.infoLight,
+                            ),
                           StatusPill(
                             label: item.decisionResult.name.toUpperCase(),
                             foregroundColor:
@@ -309,6 +338,41 @@ class _FinishDecisionDetailScreenState
                           ),
                         ],
                       ),
+                      if (item.decisionResult == DecisionResult.approved &&
+                          item.selectedOptionName != null &&
+                          item.selectedOptionName!.isNotEmpty) ...[
+                        const SizedBox(height: AppTokens.space12),
+                        Container(
+                          padding: const EdgeInsets.all(AppTokens.space12),
+                          decoration: BoxDecoration(
+                            color: AppColors.successLight,
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusInput,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.successBadgeText,
+                                size: 18,
+                              ),
+                              const SizedBox(width: AppTokens.space8),
+                              Expanded(
+                                child: Text(
+                                  item.selectedAt != null
+                                      ? 'Selected: ${item.selectedOptionName} · ${DateFormatter.formatDate(item.selectedAt!)}'
+                                      : 'Selected: ${item.selectedOptionName}',
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColors.successBadgeText,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -320,84 +384,118 @@ class _FinishDecisionDetailScreenState
                   style: AppTypography.sectionHeading,
                 ),
                 const SizedBox(height: AppTokens.space8),
-                ...item.options.map((option) {
-                  final selected = _selectedOptionId == option.id;
-                  final varianceLabel = option.costImpact.isZero
-                      ? 'Within Base Allowance (LKR 0)'
-                      : '+${CurrencyFormatter.formatLkr(option.costImpact)}';
-                  return Card(
-                    key: Key('decision_option_${option.id}'),
-                    margin: const EdgeInsets.only(bottom: AppTokens.space12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppTokens.radiusCard),
-                      side: BorderSide(
-                        color: selected ? AppColors.primary : AppColors.cardBorder,
-                        width: selected ? 1.5 : 1,
+                if (item.options.isEmpty)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppTokens.space16),
+                      child: Text(
+                        'No curated finish options have been published for this decision yet.',
+                        style: AppTypography.secondaryBody,
                       ),
                     ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppTokens.radiusCard),
-                      onTap: isPending
-                          ? () => setState(() => _selectedOptionId = option.id)
-                          : null,
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppTokens.space16),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              selected
-                                  ? Icons.radio_button_checked
-                                  : Icons.radio_button_off,
-                              color: selected
-                                  ? AppColors.primary
-                                  : AppColors.textMuted,
-                            ),
-                            const SizedBox(width: AppTokens.space12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          option.name,
-                                          style: AppTypography.cardTitle,
-                                        ),
-                                      ),
-                                      if (option.isRecommended)
-                                        const StatusPill(
-                                          label: 'Recommended',
-                                          foregroundColor:
-                                              AppColors.successBadgeText,
-                                          backgroundColor:
-                                              AppColors.successLight,
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: AppTokens.space4),
-                                  Text(
-                                    option.specification,
-                                    style: AppTypography.secondaryBody,
-                                  ),
-                                  const SizedBox(height: AppTokens.space8),
-                                  Text(
-                                    '$varianceLabel · ${option.timeImpactDays > 0 ? '+${option.timeImpactDays} days lead' : 'No delay'}',
-                                    style: AppTypography.caption.copyWith(
-                                      color: AppColors.navy,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                  )
+                else
+                  ...item.options.map((option) {
+                    final selected = isPending
+                        ? (_selectedOptionId == option.id)
+                        : (item.selectedOptionId == option.id);
+                    final varianceLabel = option.costImpact.isZero
+                        ? 'Within Base Allowance (LKR 0)'
+                        : option.costImpact.isPositive
+                            ? '+${CurrencyFormatter.formatLkr(option.costImpact)}'
+                            : CurrencyFormatter.formatLkr(option.costImpact);
+                    return Card(
+                      key: Key('decision_option_${option.id}'),
+                      margin: const EdgeInsets.only(bottom: AppTokens.space12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusCard,
+                        ),
+                        side: BorderSide(
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.cardBorder,
+                          width: selected ? 1.5 : 1,
                         ),
                       ),
-                    ),
-                  );
-                }),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(
+                          AppTokens.radiusCard,
+                        ),
+                        onTap: isPending
+                            ? () =>
+                                  setState(() => _selectedOptionId = option.id)
+                            : null,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppTokens.space16),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                selected
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_off,
+                                color: selected
+                                    ? AppColors.primary
+                                    : AppColors.textMuted,
+                              ),
+                              const SizedBox(width: AppTokens.space12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            option.name,
+                                            style: AppTypography.cardTitle,
+                                          ),
+                                        ),
+                                        if (option.isRecommended)
+                                          const StatusPill(
+                                            label: 'Recommended',
+                                            foregroundColor:
+                                                AppColors.successBadgeText,
+                                            backgroundColor:
+                                                AppColors.successLight,
+                                          ),
+                                      ],
+                                    ),
+                                    if (option.brand.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        option.brand,
+                                        style: AppTypography.caption.copyWith(
+                                          color: AppColors.textSecondary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                    if (option.specification.isNotEmpty) ...[
+                                      const SizedBox(height: AppTokens.space4),
+                                      Text(
+                                        option.specification,
+                                        style: AppTypography.secondaryBody,
+                                      ),
+                                    ],
+                                    const SizedBox(height: AppTokens.space8),
+                                    Text(
+                                      '$varianceLabel · ${option.timeImpactDays > 0 ? '+${option.timeImpactDays} days lead' : 'No delay'}',
+                                      style: AppTypography.caption.copyWith(
+                                        color: AppColors.navy,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
               ] else ...[
                 Card(
                   child: Padding(
@@ -454,7 +552,9 @@ class _FinishDecisionDetailScreenState
                 const SizedBox(height: AppTokens.space16),
                 ElevatedButton.icon(
                   key: const Key('decision_confirm_button'),
-                  onPressed: _isMutating
+                  onPressed:
+                      (_isMutating ||
+                          (item.isFinishChoice && _selectedOptionId == null))
                       ? null
                       : () => item.isFinishChoice
                             ? _confirmCuratedSelection(item)

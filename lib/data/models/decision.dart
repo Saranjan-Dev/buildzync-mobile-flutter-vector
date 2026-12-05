@@ -10,40 +10,56 @@ final class DecisionOption {
     required this.name,
     required this.specification,
     required this.costImpact,
+    this.brand = '',
     this.timeImpactDays = 0,
     this.imageUrl = '',
     this.isRecommended = false,
+    this.sortOrder = 0,
   });
 
   final String id;
   final String name;
+  final String brand;
   final String specification;
   final Money costImpact;
   final int timeImpactDays;
   final String imageUrl;
   final bool isRecommended;
+  final int sortOrder;
 
   factory DecisionOption.fromJson(Map<String, dynamic> json) {
+    final currency = json['currency'] as String? ?? 'LKR';
     return DecisionOption(
       id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? '',
+      name: json['label'] as String? ?? json['name'] as String? ?? '',
+      brand: json['brand'] as String? ?? '',
       specification: json['specification'] as String? ?? '',
       costImpact:
-          Money.tryFromJson(json['costImpactMinorUnits']) ?? Money.zero(),
-      timeImpactDays: (json['timeImpactDays'] as num?)?.toInt() ?? 0,
+          Money.tryFromJson(
+            json['costDeltaMinorUnits'] ?? json['costImpactMinorUnits'],
+            currencyCode: currency,
+          ) ??
+          Money.zero(currencyCode: currency),
+      timeImpactDays:
+          (json['leadTimeDays'] as num?)?.toInt() ??
+          (json['timeImpactDays'] as num?)?.toInt() ??
+          0,
       imageUrl: json['imageUrl'] as String? ?? '',
       isRecommended: json['isRecommended'] as bool? ?? false,
+      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
+    if (brand.isNotEmpty) 'brand': brand,
     'specification': specification,
     'costImpactMinorUnits': costImpact.toJson(),
     'timeImpactDays': timeImpactDays,
     'imageUrl': imageUrl,
     'isRecommended': isRecommended,
+    if (sortOrder != 0) 'sortOrder': sortOrder,
   };
 
   @override
@@ -53,21 +69,25 @@ final class DecisionOption {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name &&
+          brand == other.brand &&
           specification == other.specification &&
           costImpact == other.costImpact &&
           timeImpactDays == other.timeImpactDays &&
           imageUrl == other.imageUrl &&
-          isRecommended == other.isRecommended;
+          isRecommended == other.isRecommended &&
+          sortOrder == other.sortOrder;
 
   @override
   int get hashCode => Object.hash(
     id,
     name,
+    brand,
     specification,
     costImpact,
     timeImpactDays,
     imageUrl,
     isRecommended,
+    sortOrder,
   );
 }
 
@@ -78,7 +98,10 @@ final class OwnerDecisionItem {
     required this.projectId,
     required this.title,
     required this.category,
-    required this.dueDate,
+    this.dueDate,
+    this.decisionCode,
+    this.description,
+    this.selectedAt,
     this.version = 1,
     this.isDecided = false,
     this.selectedOptionId,
@@ -103,7 +126,10 @@ final class OwnerDecisionItem {
   final String projectId;
   final String title;
   final String category;
-  final DateTime dueDate;
+  final DateTime? dueDate;
+  final String? decisionCode;
+  final String? description;
+  final DateTime? selectedAt;
   final int version;
   final bool isDecided;
   final String? selectedOptionId;
@@ -132,6 +158,7 @@ final class OwnerDecisionItem {
     String? selectedOptionName,
     DecisionResult? decisionResult,
     String? ownerNotes,
+    DateTime? selectedAt,
     DecisionClaimStatus? claimStatus,
     Money? claimedAmount,
     String? paymentBankName,
@@ -144,6 +171,9 @@ final class OwnerDecisionItem {
       title: title,
       category: category,
       dueDate: dueDate,
+      decisionCode: decisionCode,
+      description: description,
+      selectedAt: selectedAt ?? this.selectedAt,
       version: version ?? this.version,
       isDecided: isDecided ?? this.isDecided,
       selectedOptionId: selectedOptionId ?? this.selectedOptionId,
@@ -168,22 +198,44 @@ final class OwnerDecisionItem {
 
   factory OwnerDecisionItem.fromJson(Map<String, dynamic> json) {
     final rawOptions = json['options'] as List<dynamic>? ?? const [];
+    final parsedOptions = rawOptions
+        .whereType<Map<String, dynamic>>()
+        .map(DecisionOption.fromJson)
+        .toList();
+    if (parsedOptions.any((o) => o.sortOrder > 0)) {
+      parsedOptions.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    }
+    final result = DecisionResult.fromJson(
+      json['status'] ?? json['decisionResult'],
+    );
+    final selectedOptionId = json['selectedOptionId'] as String?;
+    final resolvedOptionName =
+        json['selectedOptionName'] as String? ??
+        parsedOptions
+            .where((o) => o.id == selectedOptionId)
+            .firstOrNull
+            ?.name;
+
     return OwnerDecisionItem(
       id: json['id'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
       title: json['title'] as String? ?? '',
       category: json['category'] as String? ?? '',
-      dueDate: parseDateTimeOrEpoch(json['dueDate']),
-      version: (json['version'] as num?)?.toInt() ?? 1,
-      isDecided: json['isDecided'] as bool? ?? false,
-      selectedOptionId: json['selectedOptionId'] as String?,
-      selectedOptionName: json['selectedOptionName'] as String?,
-      decisionResult: DecisionResult.fromJson(json['decisionResult']),
+      dueDate: tryParseDateTime(json['dueDate']),
+      decisionCode: json['decisionCode'] as String?,
+      description: json['description'] as String?,
+      selectedAt: tryParseDateTime(json['selectedAt']),
+      version:
+          (json['rowVersion'] as num?)?.toInt() ??
+          (json['version'] as num?)?.toInt() ??
+          1,
+      isDecided:
+          json['isDecided'] as bool? ?? (result != DecisionResult.pending),
+      selectedOptionId: selectedOptionId,
+      selectedOptionName: resolvedOptionName,
+      decisionResult: result,
       ownerNotes: json['ownerNotes'] as String?,
-      options: rawOptions
-          .whereType<Map<String, dynamic>>()
-          .map(DecisionOption.fromJson)
-          .toList(growable: false),
+      options: List<DecisionOption>.unmodifiable(parsedOptions),
       isStandardApproval: json['isStandardApproval'] as bool? ?? false,
       standardMaterialName: json['standardMaterialName'] as String?,
       standardSpecification: json['standardSpecification'] as String?,
@@ -203,7 +255,11 @@ final class OwnerDecisionItem {
     'projectId': projectId,
     'title': title,
     'category': category,
-    'dueDate': dueDate.toUtc().toIso8601String(),
+    if (dueDate != null) 'dueDate': dueDate!.toUtc().toIso8601String(),
+    if (decisionCode != null) 'decisionCode': decisionCode,
+    if (description != null) 'description': description,
+    if (selectedAt != null)
+      'selectedAt': selectedAt!.toUtc().toIso8601String(),
     'version': version,
     'isDecided': isDecided,
     if (selectedOptionId != null) 'selectedOptionId': selectedOptionId,
@@ -240,6 +296,9 @@ final class OwnerDecisionItem {
           title == other.title &&
           category == other.category &&
           dueDate == other.dueDate &&
+          decisionCode == other.decisionCode &&
+          description == other.description &&
+          selectedAt == other.selectedAt &&
           version == other.version &&
           isDecided == other.isDecided &&
           selectedOptionId == other.selectedOptionId &&
@@ -266,6 +325,9 @@ final class OwnerDecisionItem {
     title,
     category,
     dueDate,
+    decisionCode,
+    description,
+    selectedAt,
     version,
     isDecided,
     selectedOptionId,

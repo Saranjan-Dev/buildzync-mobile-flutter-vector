@@ -70,6 +70,9 @@ final class HandoverActionsNotifier extends Notifier<AsyncValue<void>> {
     required String handoverId,
     required double rating,
     required String comment,
+    int? punctualityRating,
+    int? qualityRating,
+    int? budgetRating,
   }) async {
     state = const AsyncLoading();
     try {
@@ -80,6 +83,9 @@ final class HandoverActionsNotifier extends Notifier<AsyncValue<void>> {
             handoverId: handoverId,
             rating: rating,
             comment: comment,
+            punctualityRating: punctualityRating,
+            qualityRating: qualityRating,
+            budgetRating: budgetRating,
           );
       _invalidate(projectId);
       ref.invalidate(contractorsListProvider);

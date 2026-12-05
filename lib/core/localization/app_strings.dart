@@ -29,6 +29,8 @@ final class AppStrings {
     required this.authOtpSubtitle,
     required this.authRecoveryTitle,
     required this.authRecoverySubtitle,
+    required this.authResetPasswordTitle,
+    required this.authResetPasswordSubtitle,
     required this.authGoogleOnboardingTitle,
     required this.authGoogleOnboardingSubtitle,
     required this.emailOrMobileLabel,
@@ -55,6 +57,12 @@ final class AppStrings {
     required this.resendInSeconds,
     required this.backToRegister,
     required this.sendRecoveryCode,
+    required this.recoveryTokenLabel,
+    required this.recoveryTokenHint,
+    required this.newPasswordLabel,
+    required this.completePasswordReset,
+    required this.haveRecoveryTokenCta,
+    required this.requestNewRecoveryTokenCta,
     required this.backToSignIn,
     required this.completeGoogleSetup,
     required this.googleConsentLabel,
@@ -68,6 +76,7 @@ final class AppStrings {
     required this.errorPasswordMismatch,
     required this.errorInvalidOtp,
     required this.errorInvalidPhone,
+    required this.errorInvalidRecoveryToken,
     required this.errorConsentRequired,
     required this.shellHomeTitle,
     required this.shellExploreTitle,
@@ -104,6 +113,8 @@ final class AppStrings {
   final String authOtpSubtitle;
   final String authRecoveryTitle;
   final String authRecoverySubtitle;
+  final String authResetPasswordTitle;
+  final String authResetPasswordSubtitle;
   final String authGoogleOnboardingTitle;
   final String authGoogleOnboardingSubtitle;
   final String emailOrMobileLabel;
@@ -130,6 +141,12 @@ final class AppStrings {
   final String resendInSeconds;
   final String backToRegister;
   final String sendRecoveryCode;
+  final String recoveryTokenLabel;
+  final String recoveryTokenHint;
+  final String newPasswordLabel;
+  final String completePasswordReset;
+  final String haveRecoveryTokenCta;
+  final String requestNewRecoveryTokenCta;
   final String backToSignIn;
   final String completeGoogleSetup;
   final String googleConsentLabel;
@@ -143,6 +160,7 @@ final class AppStrings {
   final String errorPasswordMismatch;
   final String errorInvalidOtp;
   final String errorInvalidPhone;
+  final String errorInvalidRecoveryToken;
   final String errorConsentRequired;
   final String shellHomeTitle;
   final String shellExploreTitle;
@@ -196,7 +214,10 @@ final class AppStrings {
         'Enter the 6-digit verification code sent to confirm your email address.',
     authRecoveryTitle: 'Reset Password',
     authRecoverySubtitle:
-        'Enter your registered email or mobile number to receive a recovery code.',
+        'Enter your registered email address to receive a password recovery token.',
+    authResetPasswordTitle: 'Complete Password Reset',
+    authResetPasswordSubtitle:
+        'Enter your recovery token and choose a new password (at least 8 characters).',
     authGoogleOnboardingTitle: 'Complete Owner Setup',
     authGoogleOnboardingSubtitle:
         'Confirm your Project Owner profile details to finish Google sign-in.',
@@ -224,6 +245,12 @@ final class AppStrings {
     resendInSeconds: 'Resend available in',
     backToRegister: 'Edit registration details',
     sendRecoveryCode: 'Send Recovery Code',
+    recoveryTokenLabel: 'Recovery Token *',
+    recoveryTokenHint: 'Paste your recovery token',
+    newPasswordLabel: 'New Password *',
+    completePasswordReset: 'Reset Password',
+    haveRecoveryTokenCta: 'Already have a recovery token? Reset password',
+    requestNewRecoveryTokenCta: 'Request a new recovery token',
     backToSignIn: 'Back to Sign In',
     completeGoogleSetup: 'Complete Owner Setup',
     googleConsentLabel:
@@ -238,6 +265,8 @@ final class AppStrings {
     errorPasswordMismatch: 'Passwords do not match.',
     errorInvalidOtp: 'Enter the 6-digit numeric verification code.',
     errorInvalidPhone: 'Enter a valid phone number (9 to 15 digits).',
+    errorInvalidRecoveryToken:
+        'Enter a valid recovery token (at least 6 characters).',
     errorConsentRequired: 'Please accept the Owner terms to continue.',
     shellHomeTitle: 'BuildZync Owner',
     shellExploreTitle: 'Explore Contractors',
@@ -284,7 +313,10 @@ final class AppStrings {
         'உங்கள் மின்னஞ்சலுக்கு அனுப்பப்பட்ட 6 இலக்க குறியீட்டை உள்ளிடவும்.',
     authRecoveryTitle: 'கடவுச்சொல்லை மீட்டமைக்கவும்',
     authRecoverySubtitle:
-        'மீட்டமைப்பு குறியீட்டைப் பெற உங்கள் மின்னஞ்சல் அல்லது தொலைபேசி எண்ணை உள்ளிடவும்.',
+        'மீட்டமைப்பு டோக்கனைப் பெற உங்கள் பதிவுசெய்யப்பட்ட மின்னஞ்சல் முகவரியை உள்ளிடவும்.',
+    authResetPasswordTitle: 'புதிய கடவுச்சொல்லை அமைக்கவும்',
+    authResetPasswordSubtitle:
+        'உங்கள் மீட்டமைப்பு டோக்கனை உள்ளிட்டு குறைந்தது 8 எழுத்துகள் கொண்ட புதிய கடவுச்சொல்லை உருவாக்கவும்.',
     authGoogleOnboardingTitle: 'உரிமையாளர் விவரங்களை பூர்த்தி செய்யவும்',
     authGoogleOnboardingSubtitle:
         'Google உள்நுழைவை முடிக்க உங்கள் உரிமையாளர் விவரங்களை உறுதிப்படுத்தவும்.',
@@ -312,6 +344,12 @@ final class AppStrings {
     resendInSeconds: 'மீண்டும் அனுப்ப காத்திருக்கவும்',
     backToRegister: 'பதிவு விவரங்களை மாற்றவும்',
     sendRecoveryCode: 'மீட்டமைப்பு குறியீட்டை அனுப்பவும்',
+    recoveryTokenLabel: 'மீட்டமைப்பு டோக்கன் *',
+    recoveryTokenHint: 'உங்கள் மீட்டமைப்பு டோக்கனை உள்ளிடவும்',
+    newPasswordLabel: 'புதிய கடவுச்சொல் *',
+    completePasswordReset: 'கடவுச்சொல்லை மீட்டமைக்கவும்',
+    haveRecoveryTokenCta: 'ஏற்கனவே டோக்கன் உள்ளதா? கடவுச்சொல்லை மாற்றவும்',
+    requestNewRecoveryTokenCta: 'புதிய மீட்டமைப்பு டோக்கனைப் பெறவும்',
     backToSignIn: 'உள்நுழைவுக்குத் திரும்பவும்',
     completeGoogleSetup: 'அமைப்பை முடிக்கவும்',
     googleConsentLabel:
@@ -327,6 +365,8 @@ final class AppStrings {
     errorPasswordMismatch: 'கடவுச்சொற்கள் பொருந்தவில்லை.',
     errorInvalidOtp: '6 இலக்க எண் குறியீட்டை உள்ளிடவும்.',
     errorInvalidPhone: 'சரியான தொலைபேசி எண்ணை உள்ளிடவும் (9-15 இலக்கங்கள்).',
+    errorInvalidRecoveryToken:
+        'சரியான மீட்டமைப்பு டோக்கனை உள்ளிடவும் (குறைந்தது 6 எழுத்துகள்).',
     errorConsentRequired: 'தொடர விதிமுறைகளை ஏற்கவும்.',
     shellHomeTitle: 'BuildZync முகப்பு',
     shellExploreTitle: 'ஒப்பந்தக்காரர்கள்',
@@ -373,7 +413,10 @@ final class AppStrings {
         'ඔබේ විද්‍යුත් තැපෑලට එවූ ඉලක්කම් 6 කේතය ඇතුළත් කරන්න.',
     authRecoveryTitle: 'මුරපදය යළි සකසන්න',
     authRecoverySubtitle:
-        'ප්‍රතිසාධන කේතයක් ලබා ගැනීමට ඔබේ විද්‍යුත් තැපෑල හෝ දුරකථන අංකය ඇතුළත් කරන්න.',
+        'ප්‍රතිසාධන ටෝකනයක් ලබා ගැනීමට ඔබේ ලියාපදිංචි විද්‍යුත් තැපැල් ලිපිනය ඇතුළත් කරන්න.',
+    authResetPasswordTitle: 'මුරපදය යළි සැකසීම අවසන් කරන්න',
+    authResetPasswordSubtitle:
+        'ඔබේ ප්‍රතිසාධන ටෝකනය ඇතුළත් කර අවම වශයෙන් අක්ෂර 8 ක නව මුරපදයක් තෝරන්න.',
     authGoogleOnboardingTitle: 'හිමිකරු සැකසුම සම්පූර්ණ කරන්න',
     authGoogleOnboardingSubtitle:
         'Google පිවිසුම අවසන් කිරීමට ඔබේ හිමිකරු විස්තර තහවුරු කරන්න.',
@@ -401,6 +444,12 @@ final class AppStrings {
     resendInSeconds: 'නැවත එවීමට තත්පර',
     backToRegister: 'ලියාපදිංචි විස්තර වෙනස් කරන්න',
     sendRecoveryCode: 'ප්‍රතිසාධන කේතය එවන්න',
+    recoveryTokenLabel: 'ප්‍රතිසාධන ටෝකනය *',
+    recoveryTokenHint: 'ඔබේ ප්‍රතිසාධන ටෝකනය අලවන්න',
+    newPasswordLabel: 'නව මුරපදය *',
+    completePasswordReset: 'මුරපදය යළි සකසන්න',
+    haveRecoveryTokenCta: 'දැනටමත් ටෝකනයක් තිබේද? මුරපදය යළි සකසන්න',
+    requestNewRecoveryTokenCta: 'නව ප්‍රතිසාධන ටෝකනයක් ඉල්ලන්න',
     backToSignIn: 'පිවිසුම වෙත ආපසු යන්න',
     completeGoogleSetup: 'හිමිකරු සැකසුම අවසන් කරන්න',
     googleConsentLabel:
@@ -417,6 +466,8 @@ final class AppStrings {
     errorPasswordMismatch: 'මුරපද නොගැලපේ.',
     errorInvalidOtp: 'ඉලක්කම් 6 ක සත්‍යාපන කේතය ඇතුළත් කරන්න.',
     errorInvalidPhone: 'වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න (ඉලක්කම් 9–15).',
+    errorInvalidRecoveryToken:
+        'වලංගු ප්‍රතිසාධන ටෝකනයක් ඇතුළත් කරන්න (අවම වශයෙන් අක්ෂර 6).',
     errorConsentRequired: 'ඉදිරියට යාමට නියමයන් පිළිගන්න.',
     shellHomeTitle: 'BuildZync හිමිකරු',
     shellExploreTitle: 'කොන්ත්‍රාත්කරුවන්',

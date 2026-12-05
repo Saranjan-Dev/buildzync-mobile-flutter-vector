@@ -142,9 +142,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final mode = state.uri.queryParameters['mode'] ?? 'login';
           final from = state.uri.queryParameters['from'];
+          final token = state.uri.queryParameters['token'];
           return AuthWorkspaceScreen(
             initialMode: mode,
             redirectFrom: from,
+            initialToken: token,
           );
         },
       ),

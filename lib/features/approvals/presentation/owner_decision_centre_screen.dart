@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/formatting/formatters.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/decision.dart';
 import '../../../data/models/enums.dart';
@@ -62,15 +63,24 @@ class _OwnerDecisionCentreScreenState
         loading: () =>
             const LoadingStateView(message: 'Loading finish & material decisions...'),
         error: (err, _) => ErrorStateView(
-          message: err.toString(),
+          message: err is ApiException ? err.message : err.toString(),
           onRetry: () =>
               ref.invalidate(projectDecisionsProvider(widget.projectId)),
         ),
         data: (items) {
           final filtered = _applyFilter(items);
-          return ListView(
-            padding: const EdgeInsets.all(AppTokens.space16),
-            children: [
+          return RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: () async {
+              ref.invalidate(projectDecisionsProvider(widget.projectId));
+              await ref.read(
+                projectDecisionsProvider(widget.projectId).future,
+              );
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(AppTokens.space16),
+              children: [
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -114,6 +124,7 @@ class _OwnerDecisionCentreScreenState
                   ),
                 ),
             ],
+          ),
           );
         },
       ),
@@ -185,11 +196,29 @@ class _DecisionItemCard extends StatelessWidget {
                     : '${item.category} · Standard Material Spec',
                 style: AppTypography.secondaryBody,
               ),
+              if (item.selectedOptionName != null &&
+                  item.selectedOptionName!.isNotEmpty) ...[
+                const SizedBox(height: AppTokens.space4),
+                Text(
+                  'Selected: ${item.selectedOptionName}',
+                  style: AppTypography.caption.copyWith(
+                    color: AppColors.successBadgeText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
               const SizedBox(height: AppTokens.space12),
               Wrap(
                 spacing: AppTokens.space8,
                 runSpacing: AppTokens.space8,
                 children: [
+                  if (item.decisionCode != null &&
+                      item.decisionCode!.isNotEmpty)
+                    StatusPill(
+                      label: item.decisionCode!,
+                      foregroundColor: AppColors.navy,
+                      backgroundColor: AppColors.neutralLight,
+                    ),
                   StatusPill(
                     label: item.isFinishChoice
                         ? 'Curated Options'
@@ -197,11 +226,13 @@ class _DecisionItemCard extends StatelessWidget {
                     foregroundColor: AppColors.navy,
                     backgroundColor: AppColors.neutralLight,
                   ),
-                  StatusPill(
-                    label: 'Due ${DateFormatter.formatShortDate(item.dueDate)}',
-                    foregroundColor: AppColors.info,
-                    backgroundColor: AppColors.infoLight,
-                  ),
+                  if (item.dueDate != null)
+                    StatusPill(
+                      label:
+                          'Due ${DateFormatter.formatShortDate(item.dueDate!)}',
+                      foregroundColor: AppColors.info,
+                      backgroundColor: AppColors.infoLight,
+                    ),
                   if (item.claimStatus == DecisionClaimStatus.claimSubmitted)
                     const StatusPill(
                       label: 'Advance Due',

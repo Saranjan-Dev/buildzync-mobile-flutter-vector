@@ -240,8 +240,17 @@ enum DecisionResult {
   clarificationRequested,
   expired;
 
-  static DecisionResult fromJson(Object? raw) =>
-      enumFromJson(values, raw, fallback: DecisionResult.pending);
+  static DecisionResult fromJson(Object? raw) {
+    if (raw == null) return DecisionResult.pending;
+    return switch (normalizeEnumToken(raw.toString())) {
+      'pendingownerselection' || 'pending' => DecisionResult.pending,
+      'selected' || 'approved' => DecisionResult.approved,
+      'clarificationrequested' => DecisionResult.clarificationRequested,
+      'rejected' => DecisionResult.rejected,
+      'cancelled' || 'expired' => DecisionResult.expired,
+      _ => enumFromJson(values, raw, fallback: DecisionResult.pending),
+    };
+  }
 }
 
 enum DecisionClaimStatus {
@@ -302,8 +311,11 @@ enum NotificationCategory {
     return switch (normalizeEnumToken(raw.toString())) {
       'milestone' => NotificationCategory.progress,
       'claim' || 'payment' => NotificationCategory.finance,
-      'variation' || 'document' || 'dispute' => NotificationCategory.approvals,
-      'handover' => NotificationCategory.handover,
+      'variation' ||
+      'document' ||
+      'dispute' ||
+      'decision' => NotificationCategory.approvals,
+      'handover' || 'review' => NotificationCategory.handover,
       'governance' || 'announcement' => NotificationCategory.announcement,
       'message' || 'task' => NotificationCategory.tasks,
       _ => enumFromJson(values, raw, fallback: NotificationCategory.progress),

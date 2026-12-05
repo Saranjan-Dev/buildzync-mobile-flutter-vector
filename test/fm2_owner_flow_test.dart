@@ -23,6 +23,7 @@ import 'package:buildzync_owner/data/repositories/in_memory_owner_ai_service.dar
 import 'package:buildzync_owner/data/repositories/in_memory_owner_store.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_project_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_quotation_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_review_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_tender_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_variation_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_workspace_repository.dart';
@@ -115,6 +116,7 @@ ProviderScope _buildOwnerApp({
       accountRepositoryProvider.overrideWithValue(InMemoryAccountRepository(store)),
       ownerAiServiceProvider.overrideWithValue(InMemoryOwnerAiService(store)),
       fileUploadServiceProvider.overrideWithValue(InMemoryFileUploadService(store)),
+      reviewRepositoryProvider.overrideWithValue(InMemoryReviewRepository(store)),
     ],
     child: const BuildZyncOwnerApp(),
   );

@@ -2,11 +2,13 @@ import 'package:buildzync_owner/app/app.dart';
 import 'package:buildzync_owner/app/app_routes.dart';
 import 'package:buildzync_owner/app/router.dart';
 import 'package:buildzync_owner/core/money/money.dart';
+import 'package:buildzync_owner/core/network/api_exception.dart';
 import 'package:buildzync_owner/core/state/session_provider.dart';
 import 'package:buildzync_owner/core/storage/locale_storage.dart';
 import 'package:buildzync_owner/core/storage/secure_token_storage.dart';
 import 'package:buildzync_owner/core/storage/token_storage.dart';
 import 'package:buildzync_owner/data/models/enums.dart';
+import 'package:buildzync_owner/data/models/review.dart';
 import 'package:buildzync_owner/data/models/user_profile.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_account_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_agreement_repository.dart';
@@ -23,6 +25,7 @@ import 'package:buildzync_owner/data/repositories/in_memory_owner_ai_service.dar
 import 'package:buildzync_owner/data/repositories/in_memory_owner_store.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_project_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_quotation_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_review_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_tender_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_variation_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_workspace_repository.dart';
@@ -32,6 +35,7 @@ import 'package:buildzync_owner/features/approvals/presentation/finish_decision_
 import 'package:buildzync_owner/features/approvals/presentation/owner_decision_centre_screen.dart';
 import 'package:buildzync_owner/features/auth/data/auth_repository_provider.dart';
 import 'package:buildzync_owner/features/auth/data/stub_auth_repository.dart';
+import 'package:buildzync_owner/features/discovery/presentation/contractor_profile_screen.dart';
 import 'package:buildzync_owner/features/discovery/presentation/direct_contractor_intake_screen.dart';
 import 'package:buildzync_owner/features/handover/presentation/digital_handover_screen.dart';
 import 'package:buildzync_owner/features/messages/presentation/project_messages_screen.dart';
@@ -112,6 +116,7 @@ ProviderScope _buildOwnerApp({
       accountRepositoryProvider.overrideWithValue(InMemoryAccountRepository(effectiveStore)),
       ownerAiServiceProvider.overrideWithValue(InMemoryOwnerAiService(effectiveStore)),
       fileUploadServiceProvider.overrideWithValue(InMemoryFileUploadService(effectiveStore)),
+      reviewRepositoryProvider.overrideWithValue(InMemoryReviewRepository(effectiveStore)),
     ],
     child: const BuildZyncOwnerApp(),
   );
@@ -223,6 +228,59 @@ void main() {
         comment: 'Delivered clean finishes and transparent claims.',
       );
       expect(reviewed.ownerRating, 5.0);
+    });
+
+    test('InMemoryReviewRepository enforces handover gate, prevents duplicates, and updates contractor summary', () async {
+      final store = InMemoryOwnerStore();
+      final handoverRepo = InMemoryHandoverRepository(store);
+      final reviewRepo = InMemoryReviewRepository(store);
+
+      // Before handover acknowledgement, review submission fails
+      await expectLater(
+        () => reviewRepo.submitProjectReview(
+          projectId: 'proj_active_01',
+          request: const SubmitContractorReviewRequest(
+            rating: 5,
+            comment: 'Too early!',
+          ),
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+
+      final ho = await handoverRepo.getHandover('proj_active_01');
+      await handoverRepo.acknowledgeHandover(
+        projectId: 'proj_active_01',
+        handoverId: ho!.id,
+        expectedVersion: ho.rowVersion,
+      );
+
+      final created = await reviewRepo.submitProjectReview(
+        projectId: 'proj_active_01',
+        request: const SubmitContractorReviewRequest(
+          rating: 5,
+          punctualityRating: 5,
+          qualityRating: 5,
+          budgetRating: 4,
+          comment: 'Outstanding finishes and schedule transparency.',
+        ),
+      );
+      expect(created.rating, 5.0);
+      expect(created.punctualityRating, 5);
+
+      // Duplicate submission rejected
+      await expectLater(
+        () => reviewRepo.submitProjectReview(
+          projectId: 'proj_active_01',
+          request: const SubmitContractorReviewRequest(
+            rating: 4,
+            comment: 'Second try',
+          ),
+        ),
+        throwsA(isA<ConflictException>()),
+      );
+
+      final summary = await reviewRepo.getContractorReviews('org_apex');
+      expect(summary.reviews.items.any((r) => r.id == created.id), isTrue);
     });
 
     test('Messages, Notifications, Account & OwnerAiService', () async {
@@ -353,6 +411,20 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(DirectContractorIntakeScreen), findsOneWidget);
         expect(find.byType(FeaturePlaceholderScreen), findsNothing);
+
+        // 8. Contractor Profile displays live verified reviews summary (OWN-SCR-007)
+        router.go(AppRoutes.contractorProfilePath('org_apex'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ContractorProfileScreen), findsOneWidget);
+        final reviewsSummaryCard = find.byKey(
+          const Key('contractor_reviews_summary_card'),
+        );
+        await tester.scrollUntilVisible(
+          reviewsSummaryCard,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(reviewsSummaryCard, findsOneWidget);
       },
     );
   });
