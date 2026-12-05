@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/localization/app_strings.dart';
 import '../core/state/session_provider.dart';
 import '../core/theme/app_theme.dart';
+import '../features/dashboard/application/dashboard_provider.dart';
 import '../shared/widgets/global_app_header.dart';
 import 'app_routes.dart';
 
@@ -32,11 +33,17 @@ class GlobalShellScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentPath = GoRouterState.of(context).uri.path;
     final currentIndex = _indexForPath(currentPath);
-    final localeCode = ref.watch(sessionProvider.select((s) => s.localeCode));
-    final strings = AppStrings.of(localeCode);
+    final session = ref.watch(sessionProvider);
+    final strings = AppStrings.of(session.localeCode);
+    final unreadCount = session.isAuthenticated
+        ? (ref.watch(dashboardProvider).valueOrNull?.unreadPendingCount ?? 0)
+        : 0;
 
     return Scaffold(
-      appBar: GlobalAppHeader(title: _titleForIndex(currentIndex, strings)),
+      appBar: GlobalAppHeader(
+        title: _titleForIndex(currentIndex, strings),
+        unreadNotificationCount: unreadCount,
+      ),
       body: child,
       bottomNavigationBar: NavigationBar(
         backgroundColor: AppColors.surface,

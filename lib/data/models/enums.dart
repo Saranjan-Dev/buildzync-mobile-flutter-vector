@@ -67,10 +67,12 @@ enum QuotationStatus {
   draft,
   submitted,
   underReview,
+  revisionRequested,
   revised,
   superseded,
   preferred,
   selected,
+  rejected,
   notSelected,
   expired,
   withdrawn;

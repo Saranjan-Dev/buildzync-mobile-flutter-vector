@@ -10,6 +10,8 @@ import 'package:buildzync_owner/features/auth/application/auth_state.dart';
 import 'package:buildzync_owner/features/auth/data/auth_repository_provider.dart';
 import 'package:buildzync_owner/features/auth/data/stub_auth_repository.dart';
 import 'package:buildzync_owner/features/auth/domain/auth_validators.dart';
+import 'package:buildzync_owner/features/dashboard/presentation/home_screen.dart';
+import 'package:buildzync_owner/features/discovery/presentation/contractor_directory_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -152,8 +154,8 @@ void main() {
         expect(find.byKey(const Key('welcome_explore_button')), findsOneWidget);
         await _tapVisible(tester, find.byKey(const Key('welcome_explore_button')));
 
-        expect(find.text('OWN-SCR-006'), findsOneWidget);
-        expect(find.text('Contractor Directory'), findsOneWidget);
+        expect(find.byType(ContractorDirectoryScreen), findsOneWidget);
+        expect(find.byKey(const Key('directory_search_field')), findsOneWidget);
       },
     );
 
@@ -199,13 +201,13 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tokenStorage.accessToken, isNotNull);
-        expect(find.text('OWN-SCR-005'), findsOneWidget);
-        expect(find.text('Owner Home Dashboard'), findsOneWidget);
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(find.byKey(const Key('home_create_project_button')), findsOneWidget);
 
         // Authenticated user visiting /welcome or /auth is redirected to /home
         router.go(AppRoutes.welcome);
         await tester.pumpAndSettle();
-        expect(find.text('OWN-SCR-005'), findsOneWidget);
+        expect(find.byType(HomeScreen), findsOneWidget);
 
         // Sign Out clears tokens and guards /home again
         await container.read(authNotifierProvider.notifier).signOut();
@@ -276,7 +278,7 @@ void main() {
         );
         await _tapVisible(tester, find.byKey(const Key('otp_verify_button')));
 
-        expect(find.text('OWN-SCR-005'), findsOneWidget);
+        expect(find.byType(HomeScreen), findsOneWidget);
         expect(tokenStorage.accessToken, isNotNull);
       },
     );
@@ -367,7 +369,7 @@ void main() {
           find.byKey(const Key('google_onboarding_submit_button')),
         );
 
-        expect(find.text('OWN-SCR-005'), findsOneWidget);
+        expect(find.byType(HomeScreen), findsOneWidget);
         expect(tokenStorage.accessToken, isNotNull);
         expect(container.read(sessionProvider).isAuthenticated, isTrue);
       },

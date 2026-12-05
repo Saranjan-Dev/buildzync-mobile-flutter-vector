@@ -9,6 +9,17 @@ import '../features/auth/presentation/auth_workspace_screen.dart';
 import '../features/auth/presentation/language_selection_screen.dart';
 import '../features/auth/presentation/start_screen.dart';
 import '../features/auth/presentation/welcome_screen.dart';
+import '../features/dashboard/presentation/home_screen.dart';
+import '../features/discovery/presentation/contractor_directory_screen.dart';
+import '../features/discovery/presentation/contractor_profile_screen.dart';
+import '../features/projects/presentation/create_project_basic_screen.dart';
+import '../features/projects/presentation/create_project_finance_screen.dart';
+import '../features/projects/presentation/my_projects_screen.dart';
+import '../features/projects/presentation/project_draft_readiness_screen.dart';
+import '../features/quotations/presentation/quotation_detail_screen.dart';
+import '../features/quotations/presentation/quotation_inbox_screen.dart';
+import '../features/tenders/presentation/tender_composer_screen.dart';
+import '../features/tenders/presentation/tender_tracking_screen.dart';
 import '../shared/widgets/feature_placeholder_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
@@ -196,19 +207,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.contractorProfile,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-007',
-            title: 'Contractor Public Profile',
-            subtitle: 'Verified credentials, portfolio & Owner reviews.',
-            routeParams: {'contractorId': id},
-            links: [
-              PlaceholderRouteLink(
-                label: 'Request Direct Quote',
-                location: AppRoutes.contractorDirectIntakePath(id),
-                isPrimary: true,
-              ),
-            ],
-          );
+          return ContractorProfileScreen(contractorId: id);
         },
       ),
       GoRoute(
@@ -227,86 +226,49 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.projectCreateBasic,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? 'new';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-010',
-            title: 'Project Intake — Basic Scope',
-            subtitle:
-                'Step 1: Project category, district, scope & attachments.',
-            routeParams: {'projectId': id},
-          );
+          return CreateProjectBasicScreen(projectId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.projectCreateFinance,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-011',
-            title: 'Project Intake — Budget & Timeline',
-            subtitle: 'Step 2: Budget disclosure, start date & duration.',
-            routeParams: {'projectId': id},
-          );
+          return CreateProjectFinanceScreen(projectId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.projectDraftReadiness,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-012',
-            title: 'Project Draft Readiness',
-            subtitle: 'Sourcing gate before sending private tender.',
-            routeParams: {'projectId': id},
-          );
+          return ProjectDraftReadinessScreen(projectId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.tenderComposer,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-013',
-            title: 'Tender Composer',
-            subtitle:
-                'Invite 2–3 contractors and select shared project documents.',
-            routeParams: {'projectId': id},
-          );
+          return TenderComposerScreen(projectId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.tenders,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-014',
-            title: 'Tender Tracking',
-            subtitle: 'Track invitation responses, addenda & deadlines.',
-            routeParams: {'projectId': id},
-          );
+          return TenderTrackingScreen(projectId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.tenderTracking,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-014',
-            title: 'Tender Tracking',
-            subtitle: 'Track invitation responses, addenda & deadlines.',
-            routeParams: {'projectId': id},
-          );
+          return TenderTrackingScreen(projectId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.quotationInbox,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-015',
-            title: 'Quotation Inbox & Comparison',
-            subtitle: 'Compare received BOQ quotations side-by-side.',
-            routeParams: {'projectId': id},
-          );
+          return QuotationInboxScreen(projectId: id);
         },
       ),
       GoRoute(
@@ -314,26 +276,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final quoteId = state.pathParameters['quoteId'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-016',
-            title: 'Quotation BOQ Detail',
-            subtitle:
-                'Line-item BOQ breakdown, unpriced items & clarifications.',
-            routeParams: {'projectId': id, 'quoteId': quoteId},
-          );
+          return QuotationDetailScreen(projectId: id, quotationId: quoteId);
         },
       ),
       GoRoute(
         path: AppRoutes.quotationShortcut,
         builder: (context, state) {
           final quoteId = state.pathParameters['quoteId'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-016',
-            title: 'Quotation BOQ Detail',
-            subtitle:
-                'Line-item BOQ breakdown, unpriced items & clarifications.',
-            routeParams: {'quoteId': quoteId},
-          );
+          return QuotationDetailScreen(quotationId: quoteId);
         },
       ),
       GoRoute(
@@ -515,66 +465,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: AppRoutes.home,
-            builder: (context, state) {
-              return Consumer(
-                builder: (context, ref, _) {
-                  final session = ref.watch(sessionProvider);
-                  final locale = AppLocale.fromCode(session.localeCode);
-                  return FeaturePlaceholderScreen(
-                    screenId: 'OWN-SCR-005',
-                    title: 'Owner Home Dashboard',
-                    subtitle:
-                        'Portfolio KPIs, pending Owner actions & active projects.',
-                    showAppBar: false,
-                    routeParams: {
-                      'owner': session.user?.name ?? 'Project Owner',
-                      'email': session.user?.email ?? '',
-                      'locale': locale.displayLabel,
-                    },
-                    links: [
-                      PlaceholderRouteLink(
-                        label: 'Create Project (Step 1)',
-                        location: AppRoutes.projectCreateBasicPath(),
-                        isPrimary: true,
-                      ),
-                      PlaceholderRouteLink(
-                        label: 'Sign Out',
-                        onPressed: () {
-                          ref.read(authNotifierProvider.notifier).signOut();
-                        },
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
+            builder: (context, state) => const HomeScreen(),
           ),
           GoRoute(
             path: AppRoutes.explore,
-            builder: (context, state) => const FeaturePlaceholderScreen(
-              screenId: 'OWN-SCR-006',
-              title: 'Contractor Directory',
-              subtitle:
-                  'Search & filter CIDA-verified residential contractors.',
-              showAppBar: false,
-            ),
+            builder: (context, state) => const ContractorDirectoryScreen(),
           ),
           GoRoute(
             path: AppRoutes.myProjects,
-            builder: (context, state) => FeaturePlaceholderScreen(
-              screenId: 'OWN-SCR-009',
-              title: 'My Projects Portfolio',
-              subtitle:
-                  'Draft, tendering, awarded, active & completed projects.',
-              showAppBar: false,
-              links: [
-                PlaceholderRouteLink(
-                  label: 'Start New Project',
-                  location: AppRoutes.projectCreateBasicPath(),
-                  isPrimary: true,
-                ),
-              ],
-            ),
+            builder: (context, state) => const MyProjectsScreen(),
           ),
         ],
       ),
