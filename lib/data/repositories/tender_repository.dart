@@ -50,9 +50,21 @@ abstract interface class TenderRepository {
     String? documentUrl,
   });
 
+  /// Lists all addenda for a tender round.
+  Future<List<TenderAddendum>> getTenderAddenda(String tenderId);
+
+  /// Cancels an open tender round prior to award.
+  Future<void> cancelTender({
+    required String projectId,
+    required String tenderId,
+    required String reason,
+  });
+
   /// Cancels an invitation (or direct request) with a mandatory Owner reason.
   Future<TenderInvitation> cancelInvitation({
     required String invitationId,
     required String reason,
+    String? projectId,
+    String? tenderId,
   });
 }

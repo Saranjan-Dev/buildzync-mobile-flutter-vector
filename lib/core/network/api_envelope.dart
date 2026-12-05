@@ -55,7 +55,7 @@ final class CommandReceipt {
   factory CommandReceipt.fromJson(Map<String, dynamic> json) {
     final rawTimestamp = json['timestampUtc'] as String?;
     return CommandReceipt(
-      id: json['id'] as String? ?? '',
+      id: json['id'] as String? ?? json['resourceId'] as String? ?? '',
       status: json['status'] as String? ?? '',
       rowVersion: (json['rowVersion'] as num?)?.toInt(),
       correlationId: json['correlationId'] as String?,

@@ -45,23 +45,77 @@ final class DigitalHandover {
   final int rowVersion;
 
   factory DigitalHandover.fromJson(Map<String, dynamic> json) {
+    final rawVersion = json['version'] ?? json['versionNo'];
+    final versionStr = switch (rawVersion) {
+      int v => 'v$v',
+      num v => 'v${v.toInt()}',
+      String s => s,
+      _ => 'v1',
+    };
+
+    final rawChecklist = json['checklistItems'];
+    final checklistTitles = <String>[];
+    final completedChecklist = parseStringList(json['completedChecklist']).toList();
+    final outstandingDefects = parseStringList(json['outstandingDefects']).toList();
+
+    if (rawChecklist is List) {
+      for (final item in rawChecklist) {
+        if (item is String) {
+          checklistTitles.add(item);
+        } else if (item is Map<String, dynamic>) {
+          final title = item['title'] as String? ?? '';
+          if (title.isEmpty) continue;
+          checklistTitles.add(title);
+          final resolved = item['isResolved'] as bool? ?? false;
+          final ownerVerified = item['ownerVerified'] as bool? ?? false;
+          if (resolved || ownerVerified) {
+            if (!completedChecklist.contains(title)) {
+              completedChecklist.add(title);
+            }
+          } else if (!outstandingDefects.contains(title)) {
+            outstandingDefects.add(title);
+          }
+        }
+      }
+    }
+
+    final warrantyDocs = parseStringList(json['warrantyDocuments']).toList();
+    final warrantyPackUrl = json['warrantyPackUrl'] as String?;
+    if (warrantyPackUrl != null &&
+        warrantyPackUrl.isNotEmpty &&
+        !warrantyDocs.contains(warrantyPackUrl)) {
+      warrantyDocs.add(warrantyPackUrl);
+    }
+
+    final manualDocs = parseStringList(json['manualDocuments']).toList();
+    final completionCertUrl = json['completionCertificateUrl'] as String?;
+    if (completionCertUrl != null &&
+        completionCertUrl.isNotEmpty &&
+        !manualDocs.contains(completionCertUrl)) {
+      manualDocs.add(completionCertUrl);
+    }
+
     return DigitalHandover(
       id: json['id'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
-      version: json['version'] as String? ?? '',
+      version: versionStr,
       status: HandoverStatus.fromJson(json['status']),
-      submissionDate: parseDateTimeOrEpoch(json['submissionDate']),
-      checklistItems: parseStringList(json['checklistItems']),
-      completedChecklist: parseStringList(json['completedChecklist']),
-      warrantyDocuments: parseStringList(json['warrantyDocuments']),
-      manualDocuments: parseStringList(json['manualDocuments']),
+      submissionDate: parseDateTimeOrEpoch(
+        json['submissionDate'] ?? json['publishedAt'] ?? json['createdAt'],
+      ),
+      checklistItems: List<String>.unmodifiable(checklistTitles),
+      completedChecklist: List<String>.unmodifiable(completedChecklist),
+      warrantyDocuments: List<String>.unmodifiable(warrantyDocs),
+      manualDocuments: List<String>.unmodifiable(manualDocs),
       asBuiltDocuments: parseStringList(json['asBuiltDocuments']),
-      outstandingDefects: parseStringList(json['outstandingDefects']),
+      outstandingDefects: List<String>.unmodifiable(outstandingDefects),
       acknowledgedAt: tryParseDateTime(json['acknowledgedAt']),
       returnReason: json['returnReason'] as String?,
       returnedAt: tryParseDateTime(json['returnedAt']),
       ownerRating: (json['ownerRating'] as num?)?.toDouble(),
-      ownerReviewComment: json['ownerReviewComment'] as String?,
+      ownerReviewComment:
+          json['ownerReviewComment'] as String? ??
+          json['ownerResponseNotes'] as String?,
       ownerReviewedAt: tryParseDateTime(json['ownerReviewedAt']),
       rowVersion: (json['rowVersion'] as num?)?.toInt() ?? 1,
     );

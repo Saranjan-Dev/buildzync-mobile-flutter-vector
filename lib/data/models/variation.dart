@@ -44,25 +44,55 @@ final class VariationRequest {
   final int rowVersion;
 
   factory VariationRequest.fromJson(Map<String, dynamic> json) {
+    final rawOrigin =
+        json['originRole'] as String? ??
+        json['initiatorRole'] as String? ??
+        'Owner';
+    final originRole = rawOrigin == 'ProjectOwner' ? 'Owner' : rawOrigin;
+    final costImpact = Money.tryFromJson(
+      json['assessedCostImpactMinorUnits'] ?? json['costImpactMinorUnits'],
+    );
+    final timeImpact =
+        (json['assessedTimeImpactDays'] as num?)?.toInt() ??
+        (json['timeImpactDays'] as num?)?.toInt();
+
+    var status = VariationStatus.fromJson(json['status']);
+    if (normalizeEnumToken(json['status']?.toString() ?? '') ==
+            'pendingreview' &&
+        originRole == 'Owner' &&
+        (costImpact == null || costImpact.isZero) &&
+        (timeImpact == null || timeImpact == 0)) {
+      status = VariationStatus.assessmentPending;
+    }
+
     return VariationRequest(
       id: json['id'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
-      originRole: json['originRole'] as String? ?? 'Owner',
-      workItem: json['workItem'] as String? ?? '',
-      workPackageId: json['workPackageId'] as String?,
+      originRole: originRole,
+      workItem:
+          json['workItem'] as String? ?? json['title'] as String? ?? '',
+      workPackageId:
+          json['workPackageId'] as String? ?? json['requestCode'] as String?,
       description: json['description'] as String? ?? '',
-      reason: json['reason'] as String? ?? '',
-      status: VariationStatus.fromJson(json['status']),
+      reason:
+          json['reason'] as String? ??
+          json['rejectionReason'] as String? ??
+          '',
+      status: status,
       assessmentVersion: (json['assessmentVersion'] as num?)?.toInt() ?? 1,
-      assessedCostImpact: Money.tryFromJson(
-        json['assessedCostImpactMinorUnits'],
-      ),
-      assessedTimeImpactDays: (json['assessedTimeImpactDays'] as num?)?.toInt(),
-      contractorNotes: json['contractorNotes'] as String?,
-      ownerClarificationNotes: json['ownerClarificationNotes'] as String?,
+      assessedCostImpact: costImpact,
+      assessedTimeImpactDays: timeImpact,
+      contractorNotes:
+          json['contractorNotes'] as String? ??
+          json['breakdownJson'] as String?,
+      ownerClarificationNotes:
+          json['ownerClarificationNotes'] as String? ??
+          json['rejectionReason'] as String?,
       appliedToContract: json['appliedToContract'] as bool? ?? false,
       createdAt: tryParseDateTime(json['createdAt']),
-      assessedAt: tryParseDateTime(json['assessedAt']),
+      assessedAt: tryParseDateTime(
+        json['assessedAt'] ?? json['approvedAt'] ?? json['updatedAt'],
+      ),
       rowVersion: (json['rowVersion'] as num?)?.toInt() ?? 1,
     );
   }

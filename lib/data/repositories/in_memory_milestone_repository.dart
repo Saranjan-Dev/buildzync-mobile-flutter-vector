@@ -284,4 +284,10 @@ final class InMemoryMilestoneRepository implements MilestoneRepository {
       lastUpdated: DateTime.now().toUtc(),
     );
   }
+
+  @override
+  Future<List<DailySiteReport>> getDailyReports(String projectId) async {
+    await _store.delay();
+    return const [];
+  }
 }

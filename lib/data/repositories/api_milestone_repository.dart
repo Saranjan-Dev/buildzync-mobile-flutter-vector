@@ -2,7 +2,7 @@ import '../../core/network/api_client.dart';
 import '../models/milestone.dart';
 import 'milestone_repository.dart';
 
-/// `.NET` ASP.NET Core API v2.4 implementation of [MilestoneRepository].
+/// Live `.NET` ASP.NET Core Web API implementation of [MilestoneRepository].
 final class ApiMilestoneRepository implements MilestoneRepository {
   ApiMilestoneRepository(this._client);
 
@@ -11,12 +11,13 @@ final class ApiMilestoneRepository implements MilestoneRepository {
   @override
   Future<List<Milestone>> getMilestonesForProject(String projectId) {
     return _client.get<List<Milestone>>(
-      '/owner/projects/$projectId/milestones',
+      '/projects/$projectId/milestones',
       parser: (data) {
         final rawList = data is List
             ? data
-            : (data as Map<String, dynamic>)['items'] as List<dynamic>? ??
-                  const [];
+            : (data is Map<String, dynamic>
+                  ? data['items'] as List<dynamic>? ?? const []
+                  : const []);
         return rawList
             .whereType<Map<String, dynamic>>()
             .map(Milestone.fromJson)
@@ -26,12 +27,15 @@ final class ApiMilestoneRepository implements MilestoneRepository {
   }
 
   @override
-  Future<Milestone?> getMilestoneById(String projectId, String milestoneId) {
-    return _client.get<Milestone?>(
-      '/owner/projects/$projectId/milestones/$milestoneId',
-      parser: (data) =>
-          data is Map<String, dynamic> ? Milestone.fromJson(data) : null,
-    );
+  Future<Milestone?> getMilestoneById(
+    String projectId,
+    String milestoneId,
+  ) async {
+    final milestones = await getMilestonesForProject(projectId);
+    for (final ms in milestones) {
+      if (ms.id == milestoneId) return ms;
+    }
+    return null;
   }
 
   @override
@@ -40,12 +44,13 @@ final class ApiMilestoneRepository implements MilestoneRepository {
     String milestoneId,
   ) {
     return _client.get<List<MilestoneTask>>(
-      '/owner/projects/$projectId/milestones/$milestoneId/tasks',
+      '/projects/$projectId/milestones/$milestoneId/tasks',
       parser: (data) {
         final rawList = data is List
             ? data
-            : (data as Map<String, dynamic>)['items'] as List<dynamic>? ??
-                  const [];
+            : (data is Map<String, dynamic>
+                  ? data['items'] as List<dynamic>? ?? const []
+                  : const []);
         return rawList
             .whereType<Map<String, dynamic>>()
             .map(MilestoneTask.fromJson)
@@ -64,7 +69,6 @@ final class ApiMilestoneRepository implements MilestoneRepository {
   }) {
     return _client.post<MilestoneTask>(
       '/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/accept',
-      data: {'expectedVersion': expectedVersion},
       parser: (data) => MilestoneTask.fromJson(data as Map<String, dynamic>),
     );
   }
@@ -79,10 +83,7 @@ final class ApiMilestoneRepository implements MilestoneRepository {
   }) {
     return _client.post<MilestoneTask>(
       '/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/flag-defect',
-      data: {
-        'issueNote': issueNote.trim(),
-        'expectedVersion': expectedVersion,
-      },
+      data: {'issueNote': issueNote.trim()},
       parser: (data) => MilestoneTask.fromJson(data as Map<String, dynamic>),
     );
   }
@@ -94,11 +95,16 @@ final class ApiMilestoneRepository implements MilestoneRepository {
     required String taskId,
     required String senderName,
     required String message,
-  }) {
-    return _client.post<MilestoneTask>(
-      '/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/clarifications',
-      data: {'message': message.trim()},
-      parser: (data) => MilestoneTask.fromJson(data as Map<String, dynamic>),
+  }) async {
+    await _client.post<void>(
+      '/projects/$projectId/messages',
+      data: {'text': '[Task Clarification] ${message.trim()}'},
+      parser: (_) {},
+    );
+    final tasks = await getPublishedTasksForMilestone(projectId, milestoneId);
+    return tasks.firstWhere(
+      (t) => t.id == taskId,
+      orElse: () => throw StateError('Task $taskId not found.'),
     );
   }
 
@@ -109,8 +115,8 @@ final class ApiMilestoneRepository implements MilestoneRepository {
     required int expectedVersion,
   }) {
     return _client.post<Milestone>(
-      '/owner/projects/$projectId/milestones/$milestoneId/accept-quality',
-      data: {'expectedVersion': expectedVersion},
+      '/owner/projects/$projectId/milestones/$milestoneId/accept',
+      data: {'expectedRowVersion': expectedVersion},
       parser: (data) => Milestone.fromJson(data as Map<String, dynamic>),
     );
   }
@@ -123,12 +129,30 @@ final class ApiMilestoneRepository implements MilestoneRepository {
     required int expectedVersion,
   }) {
     return _client.post<Milestone>(
-      '/owner/projects/$projectId/milestones/$milestoneId/reject-quality',
+      '/owner/projects/$projectId/milestones/$milestoneId/reject',
       data: {
         'reason': reason.trim(),
-        'expectedVersion': expectedVersion,
+        'expectedRowVersion': expectedVersion,
       },
       parser: (data) => Milestone.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<List<DailySiteReport>> getDailyReports(String projectId) {
+    return _client.get<List<DailySiteReport>>(
+      '/projects/$projectId/daily-reports',
+      parser: (data) {
+        final rawList = data is List
+            ? data
+            : (data is Map<String, dynamic>
+                  ? data['items'] as List<dynamic>? ?? const []
+                  : const []);
+        return rawList
+            .whereType<Map<String, dynamic>>()
+            .map(DailySiteReport.fromJson)
+            .toList(growable: false);
+      },
     );
   }
 }

@@ -36,6 +36,12 @@ final class InMemoryQuotationRepository implements QuotationRepository {
   }
 
   @override
+  Future<List<QuotationLineItem>> getBoqLines(String quotationId) async {
+    final quote = await getQuotationById(quotationId);
+    return quote?.lineItems ?? const [];
+  }
+
+  @override
   Future<QuotationComparisonSummary> compareQuotations(String projectId) async {
     await _store.delay();
     final quotes = await getQuotationsForProject(projectId);

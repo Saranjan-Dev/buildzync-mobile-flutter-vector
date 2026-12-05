@@ -221,9 +221,40 @@ final class InMemoryTenderRepository implements TenderRepository {
   }
 
   @override
+  Future<List<TenderAddendum>> getTenderAddenda(String tenderId) async {
+    await _store.delay();
+    for (final inv in _store.invitations) {
+      if (inv.tenderRoundId == tenderId || inv.projectId == tenderId) {
+        return inv.addenda;
+      }
+    }
+    return const [];
+  }
+
+  @override
+  Future<void> cancelTender({
+    required String projectId,
+    required String tenderId,
+    required String reason,
+  }) async {
+    await _store.delay();
+    for (var i = 0; i < _store.invitations.length; i++) {
+      final inv = _store.invitations[i];
+      if (inv.projectId == projectId) {
+        _store.invitations[i] = inv.copyWith(
+          status: InvitationStatus.cancelled,
+          cancellationReason: reason.trim(),
+        );
+      }
+    }
+  }
+
+  @override
   Future<TenderInvitation> cancelInvitation({
     required String invitationId,
     required String reason,
+    String? projectId,
+    String? tenderId,
   }) async {
     await _store.delay();
     final trimmedReason = reason.trim();

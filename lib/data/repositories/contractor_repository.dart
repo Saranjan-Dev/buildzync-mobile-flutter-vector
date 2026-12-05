@@ -18,12 +18,24 @@ final class ContractorMatchRecommendation {
   final List<String> highlights;
 
   factory ContractorMatchRecommendation.fromJson(Map<String, dynamic> json) {
-    final rawHighlights = json['highlights'] as List<dynamic>? ?? const [];
+    final rawHighlights =
+        json['highlights'] as List<dynamic>? ??
+        json['matchReasons'] as List<dynamic>? ??
+        const [];
+    final highlights =
+        rawHighlights.map((e) => e.toString()).toList(growable: false);
+    final explicitRationale = json['rationale'] as String?;
     return ContractorMatchRecommendation(
-      contractorId: json['contractorId'] as String? ?? '',
-      matchScore: (json['matchScore'] as num?)?.toInt() ?? 0,
-      rationale: json['rationale'] as String? ?? '',
-      highlights: rawHighlights.map((e) => e.toString()).toList(growable: false),
+      contractorId:
+          json['contractorId'] as String? ?? json['orgId'] as String? ?? '',
+      matchScore:
+          (json['matchScore'] as num?)?.toInt() ??
+          (json['relevanceScore'] as num?)?.toInt() ??
+          0,
+      rationale: (explicitRationale != null && explicitRationale.isNotEmpty)
+          ? explicitRationale
+          : highlights.join(' · '),
+      highlights: highlights,
     );
   }
 }

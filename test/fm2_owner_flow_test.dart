@@ -8,12 +8,26 @@ import 'package:buildzync_owner/core/storage/secure_token_storage.dart';
 import 'package:buildzync_owner/core/storage/token_storage.dart';
 import 'package:buildzync_owner/data/models/enums.dart';
 import 'package:buildzync_owner/data/models/user_profile.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_account_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_agreement_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_approval_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_contractor_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_document_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_file_upload_service.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_finance_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_handover_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_message_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_milestone_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_notification_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_owner_ai_service.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_owner_store.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_project_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_quotation_repository.dart';
 import 'package:buildzync_owner/data/repositories/in_memory_tender_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_variation_repository.dart';
+import 'package:buildzync_owner/data/repositories/in_memory_workspace_repository.dart';
 import 'package:buildzync_owner/data/repositories/project_repository.dart';
+import 'package:buildzync_owner/data/repositories/repository_providers.dart';
 import 'package:buildzync_owner/data/repositories/tender_repository.dart';
 import 'package:buildzync_owner/features/auth/data/auth_repository_provider.dart';
 import 'package:buildzync_owner/features/auth/data/stub_auth_repository.dart';
@@ -75,13 +89,32 @@ ProviderScope _buildOwnerApp({
   required _TestTokenStorage tokenStorage,
   required _TestLocaleStorage localeStorage,
 }) {
+  final store = InMemoryOwnerStore();
   return ProviderScope(
     overrides: [
+      inMemoryOwnerStoreProvider.overrideWithValue(store),
       tokenStorageProvider.overrideWithValue(tokenStorage),
       localeStorageProvider.overrideWithValue(localeStorage),
       authRepositoryProvider.overrideWithValue(
         StubAuthRepository(simulatedLatency: Duration.zero),
       ),
+      projectRepositoryProvider.overrideWithValue(InMemoryProjectRepository(store)),
+      contractorRepositoryProvider.overrideWithValue(InMemoryContractorRepository(store)),
+      tenderRepositoryProvider.overrideWithValue(InMemoryTenderRepository(store)),
+      quotationRepositoryProvider.overrideWithValue(InMemoryQuotationRepository(store)),
+      agreementRepositoryProvider.overrideWithValue(InMemoryAgreementRepository(store)),
+      workspaceRepositoryProvider.overrideWithValue(InMemoryWorkspaceRepository(store)),
+      milestoneRepositoryProvider.overrideWithValue(InMemoryMilestoneRepository(store)),
+      financeRepositoryProvider.overrideWithValue(InMemoryFinanceRepository(store)),
+      documentRepositoryProvider.overrideWithValue(InMemoryDocumentRepository(store)),
+      variationRepositoryProvider.overrideWithValue(InMemoryVariationRepository(store)),
+      approvalRepositoryProvider.overrideWithValue(InMemoryApprovalRepository(store)),
+      handoverRepositoryProvider.overrideWithValue(InMemoryHandoverRepository(store)),
+      messageRepositoryProvider.overrideWithValue(InMemoryMessageRepository(store)),
+      notificationRepositoryProvider.overrideWithValue(InMemoryNotificationRepository(store)),
+      accountRepositoryProvider.overrideWithValue(InMemoryAccountRepository(store)),
+      ownerAiServiceProvider.overrideWithValue(InMemoryOwnerAiService(store)),
+      fileUploadServiceProvider.overrideWithValue(InMemoryFileUploadService(store)),
     ],
     child: const BuildZyncOwnerApp(),
   );

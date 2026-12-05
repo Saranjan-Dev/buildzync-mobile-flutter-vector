@@ -44,4 +44,15 @@ final class InMemoryAccountRepository implements AccountRepository {
     );
     return _store.ownerProfile;
   }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _store.delay();
+    if (currentPassword.isEmpty || newPassword.length < 8) {
+      throw ArgumentError('Password does not meet security requirements.');
+    }
+  }
 }

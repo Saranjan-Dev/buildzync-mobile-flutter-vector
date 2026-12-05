@@ -3,7 +3,7 @@ import '../models/document.dart';
 import '../models/enums.dart';
 import 'document_repository.dart';
 
-/// `.NET` ASP.NET Core API v2.4 implementation of [DocumentRepository].
+/// Live `.NET` ASP.NET Core Web API implementation of [DocumentRepository].
 final class ApiDocumentRepository implements DocumentRepository {
   ApiDocumentRepository(this._client);
 
@@ -14,14 +14,17 @@ final class ApiDocumentRepository implements DocumentRepository {
     String projectId, {
     DocumentCategory? category,
   }) {
-    final query = category != null ? '?category=${category.name}' : '';
     return _client.get<List<ProjectDocument>>(
-      '/projects/$projectId/documents$query',
+      '/projects/$projectId/documents',
+      queryParameters: {
+        if (category != null) 'category': category.toBackendQueryValue(),
+      },
       parser: (data) {
         final rawList = data is List
             ? data
-            : (data as Map<String, dynamic>)['items'] as List<dynamic>? ??
-                  const [];
+            : (data is Map<String, dynamic>
+                  ? data['items'] as List<dynamic>? ?? const []
+                  : const []);
         return rawList
             .whereType<Map<String, dynamic>>()
             .map(ProjectDocument.fromJson)
@@ -47,20 +50,12 @@ final class ApiDocumentRepository implements DocumentRepository {
     required String projectId,
     required String documentId,
     required String revisionId,
-  }) async {
-    await _client.post<void>(
+  }) {
+    return _client.post<ProjectDocument>(
       '/owner/projects/$projectId/documents/$documentId/acknowledge',
-      data: {
-        'revisionId': revisionId,
-        'acknowledgedAt': DateTime.now().toUtc().toIso8601String(),
-      },
-      parser: (_) {},
+      data: const <String, dynamic>{},
+      parser: (data) => ProjectDocument.fromJson(data as Map<String, dynamic>),
     );
-    final refreshed = await getDocumentById(projectId, documentId);
-    if (refreshed == null) {
-      throw StateError('Document $documentId not found after acknowledgement.');
-    }
-    return refreshed;
   }
 
   @override
@@ -73,10 +68,7 @@ final class ApiDocumentRepository implements DocumentRepository {
   }) async {
     await _client.post<void>(
       '/projects/$projectId/documents/$documentId/comments',
-      data: {
-        'revision': revision,
-        'text': text.trim(),
-      },
+      data: {'commentText': text.trim()},
       parser: (_) {},
     );
     final refreshed = await getDocumentById(projectId, documentId);

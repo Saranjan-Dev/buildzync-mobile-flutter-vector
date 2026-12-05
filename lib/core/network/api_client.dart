@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../state/session_provider.dart';
 import '../storage/secure_token_storage.dart';
 import 'api_config.dart';
 import 'api_exception.dart';
@@ -12,6 +13,13 @@ final class ApiClient {
   ApiClient(this._dio);
 
   final Dio _dio;
+
+  dynamic _normalizeBody(Response<dynamic> response) {
+    if (response.statusCode == 204) return null;
+    final data = response.data;
+    if (data is String && data.trim().isEmpty) return null;
+    return data;
+  }
 
   Future<T> get<T>(
     String path, {
@@ -25,7 +33,7 @@ final class ApiClient {
         queryParameters: queryParameters,
         cancelToken: cancelToken,
       );
-      return parser(response.data);
+      return parser(_normalizeBody(response));
     } on DioException catch (e) {
       throw _mapDioException(e);
     }
@@ -51,7 +59,28 @@ final class ApiClient {
           expectedVersion: expectedVersion,
         ),
       );
-      return parser(response.data);
+      return parser(_normalizeBody(response));
+    } on DioException catch (e) {
+      throw _mapDioException(e);
+    }
+  }
+
+  Future<T> postMultipart<T>(
+    String path, {
+    required FormData formData,
+    Map<String, dynamic>? queryParameters,
+    CancelToken? cancelToken,
+    required T Function(dynamic data) parser,
+  }) async {
+    try {
+      final response = await _dio.post<dynamic>(
+        path,
+        data: formData,
+        queryParameters: queryParameters,
+        cancelToken: cancelToken,
+        options: Options(contentType: Headers.multipartFormDataContentType),
+      );
+      return parser(_normalizeBody(response));
     } on DioException catch (e) {
       throw _mapDioException(e);
     }
@@ -77,7 +106,7 @@ final class ApiClient {
           expectedVersion: expectedVersion,
         ),
       );
-      return parser(response.data);
+      return parser(_normalizeBody(response));
     } on DioException catch (e) {
       throw _mapDioException(e);
     }
@@ -103,7 +132,7 @@ final class ApiClient {
           expectedVersion: expectedVersion,
         ),
       );
-      return parser(response.data);
+      return parser(_normalizeBody(response));
     } on DioException catch (e) {
       throw _mapDioException(e);
     }
@@ -129,7 +158,7 @@ final class ApiClient {
           expectedVersion: expectedVersion,
         ),
       );
-      return parser(response.data);
+      return parser(_normalizeBody(response));
     } on DioException catch (e) {
       throw _mapDioException(e);
     }
@@ -168,11 +197,17 @@ final class ApiClient {
       problem = ProblemDetails.fromJson(rawData);
     }
 
+    final fieldError = problem?.firstFieldError;
+    final rawDetail = problem?.detail;
     final message =
-        problem?.detail ??
-        problem?.title ??
-        exception.message ??
-        'Request failed with status $statusCode.';
+        (rawDetail == 'One or more request fields failed validation.' &&
+                fieldError != null)
+            ? fieldError
+            : (rawDetail ??
+                  fieldError ??
+                  problem?.title ??
+                  exception.message ??
+                  'Request failed with status $statusCode.');
 
     return switch (statusCode) {
       400 => BadRequestException(
@@ -226,16 +261,25 @@ final class ApiClient {
 
 final dioProvider = Provider<Dio>((ref) {
   final tokenStorage = ref.watch(tokenStorageProvider);
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: ApiConfig.baseUrl,
-      connectTimeout: ApiConfig.connectTimeout,
-      receiveTimeout: ApiConfig.receiveTimeout,
-      sendTimeout: ApiConfig.sendTimeout,
-      contentType: Headers.jsonContentType,
+  final baseOptions = BaseOptions(
+    baseUrl: ApiConfig.baseUrl,
+    connectTimeout: ApiConfig.connectTimeout,
+    receiveTimeout: ApiConfig.receiveTimeout,
+    sendTimeout: ApiConfig.sendTimeout,
+    contentType: Headers.jsonContentType,
+  );
+  final dio = Dio(baseOptions);
+  final refreshDio = Dio(baseOptions);
+  dio.interceptors.add(
+    AuthAndTracingInterceptor(
+      tokenStorage,
+      dio: dio,
+      refreshDio: refreshDio,
+      onUnauthorized: () async {
+        ref.read(sessionProvider.notifier).signOut();
+      },
     ),
   );
-  dio.interceptors.add(AuthAndTracingInterceptor(tokenStorage));
   return dio;
 });
 

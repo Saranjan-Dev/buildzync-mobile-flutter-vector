@@ -137,21 +137,48 @@ final class Project {
 
   factory Project.fromJson(Map<String, dynamic> json) {
     final rawAttachments = json['attachments'] as List<dynamic>? ?? const [];
+    final rawCategory =
+        json['category'] as String? ?? json['projectType'] as String? ?? '';
+    final normalizedCategory =
+        rawCategory == 'Villa' ? 'Eco Villa' : rawCategory;
+
+    final ownerBudget =
+        Money.tryFromJson(
+          json['ownerBudgetMinorUnits'] ?? json['baselineBudgetMinorUnits'],
+        ) ??
+        Money.zero();
+    final approvedContract =
+        Money.tryFromJson(json['approvedContractMinorUnits']) ?? Money.zero();
+    final originalContract =
+        Money.tryFromJson(
+          json['originalContractMinorUnits'] ??
+              json['approvedContractMinorUnits'] ??
+              json['baselineBudgetMinorUnits'],
+        ) ??
+        Money.zero();
+
     return Project(
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? '',
-      category: json['category'] as String? ?? '',
+      category: normalizedCategory,
       district: json['district'] as String? ?? '',
-      privateSiteAddress: json['privateSiteAddress'] as String? ?? '',
+      privateSiteAddress:
+          json['privateSiteAddress'] as String? ??
+          json['location'] as String? ??
+          '',
       sizeDescription: json['sizeDescription'] as String? ?? '',
       scopeSummary: json['scopeSummary'] as String? ?? '',
-      ownerBudget:
-          Money.tryFromJson(json['ownerBudgetMinorUnits']) ?? Money.zero(),
+      ownerBudget: ownerBudget,
       isBudgetDisclosed: json['isBudgetDisclosed'] as bool? ?? false,
-      requestedStartDate: parseDateTimeOrEpoch(json['requestedStartDate']),
-      requestedDurationMonths: (json['requestedDurationMonths'] as num?)
-          ?.toInt(),
-      targetCompletionDate: tryParseDateTime(json['targetCompletionDate']),
+      requestedStartDate: parseDateTimeOrEpoch(
+        json['requestedStartDate'] ?? json['startDate'] ?? json['createdAt'],
+      ),
+      requestedDurationMonths:
+          (json['requestedDurationMonths'] as num?)?.toInt() ??
+          (json['requestedHandoverMonths'] as num?)?.toInt(),
+      targetCompletionDate: tryParseDateTime(
+        json['targetCompletionDate'] ?? json['expectedCompletionDate'],
+      ),
       status: ProjectStatus.fromJson(json['status']),
       projectImage: json['projectImage'] as String?,
       attachments: rawAttachments
@@ -162,15 +189,17 @@ final class Project {
           (json['reportedProgressPercent'] as num?)?.toInt() ?? 0,
       acceptedProgressPercent:
           (json['acceptedProgressPercent'] as num?)?.toInt() ?? 0,
-      awardedContractorId: json['awardedContractorId'] as String?,
+      awardedContractorId:
+          json['awardedContractorId'] as String? ??
+          json['awardedContractorOrgId'] as String?,
       awardedContractorName: json['awardedContractorName'] as String?,
-      originalContract:
-          Money.tryFromJson(json['originalContractMinorUnits']) ?? Money.zero(),
-      approvedContract:
-          Money.tryFromJson(json['approvedContractMinorUnits']) ?? Money.zero(),
+      originalContract: originalContract,
+      approvedContract: approvedContract,
       scopeVersion: (json['scopeVersion'] as num?)?.toInt() ?? 1,
       rowVersion: (json['rowVersion'] as num?)?.toInt() ?? 1,
-      lastUpdated: parseDateTimeOrEpoch(json['lastUpdated']),
+      lastUpdated: parseDateTimeOrEpoch(
+        json['lastUpdated'] ?? json['updatedAt'] ?? json['createdAt'],
+      ),
     );
   }
 
@@ -318,4 +347,42 @@ final class Project {
     rowVersion,
     lastUpdated,
   ]);
+}
+
+@immutable
+final class ProjectStatusHistoryItem {
+  const ProjectStatusHistoryItem({
+    required this.id,
+    required this.projectId,
+    this.fromStatus,
+    required this.toStatus,
+    required this.changedByUserId,
+    required this.changedByRole,
+    this.note,
+    required this.occurredAt,
+  });
+
+  final String id;
+  final String projectId;
+  final ProjectStatus? fromStatus;
+  final ProjectStatus toStatus;
+  final String changedByUserId;
+  final String changedByRole;
+  final String? note;
+  final DateTime occurredAt;
+
+  factory ProjectStatusHistoryItem.fromJson(Map<String, dynamic> json) {
+    return ProjectStatusHistoryItem(
+      id: json['id'] as String? ?? '',
+      projectId: json['projectId'] as String? ?? '',
+      fromStatus: json['fromStatus'] != null
+          ? ProjectStatus.fromJson(json['fromStatus'])
+          : null,
+      toStatus: ProjectStatus.fromJson(json['toStatus']),
+      changedByUserId: json['changedByUserId'] as String? ?? '',
+      changedByRole: json['changedByRole'] as String? ?? '',
+      note: json['note'] as String?,
+      occurredAt: parseDateTimeOrEpoch(json['occurredAt']),
+    );
+  }
 }

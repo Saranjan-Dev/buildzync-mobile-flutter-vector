@@ -41,14 +41,24 @@ final class DocumentRevision {
   factory DocumentRevision.fromJson(Map<String, dynamic> json) {
     return DocumentRevision(
       id: json['id'] as String? ?? '',
-      revision: json['revision'] as String? ?? '',
+      revision:
+          json['revision'] as String? ??
+          json['revisionLabel'] as String? ??
+          '',
       fileName: json['fileName'] as String? ?? '',
       fileUrl: json['fileUrl'] as String? ?? '',
-      uploadedByName: json['uploadedByName'] as String? ?? '',
-      uploadedAt: parseDateTimeOrEpoch(json['uploadedAt']),
+      uploadedByName:
+          json['uploadedByName'] as String? ??
+          json['uploadedByUserId'] as String? ??
+          'Contractor PM',
+      uploadedAt: parseDateTimeOrEpoch(
+        json['uploadedAt'] ?? json['createdAt'],
+      ),
       techReviewerName: json['techReviewerName'] as String?,
       techReviewDate: tryParseDateTime(json['techReviewDate']),
-      techReviewOutcome: json['techReviewOutcome'] as String?,
+      techReviewOutcome:
+          json['techReviewOutcome'] as String? ??
+          json['changeSummary'] as String?,
       isPublishedToOwner: json['isPublishedToOwner'] as bool? ?? false,
       isSuperseded: json['isSuperseded'] as bool? ?? false,
       isWithdrawn: json['isWithdrawn'] as bool? ?? false,
@@ -163,13 +173,17 @@ final class DocumentComment {
   final DateTime timestamp;
 
   factory DocumentComment.fromJson(Map<String, dynamic> json) {
+    final role = json['authorRole']?.toString() ?? '';
     return DocumentComment(
       id: json['id'] as String? ?? '',
-      authorRole: json['authorRole'] as String? ?? '',
-      authorName: json['authorName'] as String? ?? '',
-      text: json['text'] as String? ?? '',
+      authorRole: role,
+      authorName:
+          json['authorName'] as String? ??
+          (role.isNotEmpty ? role : json['authorUserId'] as String? ?? ''),
+      text:
+          json['text'] as String? ?? json['commentText'] as String? ?? '',
       revision: json['revision'] as String? ?? '',
-      timestamp: parseDateTimeOrEpoch(json['timestamp']),
+      timestamp: parseDateTimeOrEpoch(json['timestamp'] ?? json['createdAt']),
     );
   }
 
@@ -220,15 +234,69 @@ final class ProjectDocument {
   factory ProjectDocument.fromJson(Map<String, dynamic> json) {
     final rawRevisions = json['revisions'] as List<dynamic>? ?? const [];
     final rawComments = json['comments'] as List<dynamic>? ?? const [];
+    final requiresAck = json['requiresOwnerAcknowledgement'] as bool? ?? false;
+    final ackAt = tryParseDateTime(json['acknowledgedByOwnerAt']);
+    final currentRevision = json['currentRevision'] as String? ?? '';
+
+    var revisions = rawRevisions
+        .whereType<Map<String, dynamic>>()
+        .map(DocumentRevision.fromJson)
+        .map((rev) {
+          final isCurrent =
+              currentRevision.isNotEmpty
+                  ? rev.revision == currentRevision
+                  : !rev.isSuperseded;
+          if (!isCurrent) return rev;
+          return DocumentRevision(
+            id: rev.id,
+            revision: rev.revision,
+            fileName: rev.fileName,
+            fileUrl: rev.fileUrl,
+            uploadedByName: rev.uploadedByName,
+            uploadedAt: rev.uploadedAt,
+            techReviewerName: rev.techReviewerName,
+            techReviewDate: rev.techReviewDate,
+            techReviewOutcome: rev.techReviewOutcome,
+            isPublishedToOwner:
+                rev.isPublishedToOwner ||
+                (json['isPublishedToOwner'] as bool? ?? false),
+            isSuperseded: rev.isSuperseded,
+            isWithdrawn: rev.isWithdrawn,
+            requiresAcknowledgement:
+                rev.requiresAcknowledgement || requiresAck,
+            isAcknowledgedByOwner:
+                rev.isAcknowledgedByOwner || ackAt != null,
+            acknowledgedAt: rev.acknowledgedAt ?? ackAt,
+          );
+        })
+        .toList(growable: false);
+
+    if (revisions.isEmpty &&
+        (currentRevision.isNotEmpty || json['fileUrl'] != null)) {
+      revisions = [
+        DocumentRevision(
+          id: '${json['id'] ?? 'doc'}_rev',
+          revision: currentRevision.isNotEmpty ? currentRevision : 'Rev-01',
+          fileName: json['title'] as String? ?? 'Document',
+          fileUrl: json['fileUrl'] as String? ?? '',
+          uploadedByName: 'Contractor PM',
+          uploadedAt: parseDateTimeOrEpoch(
+            json['publishedToOwnerAt'] ?? json['updatedAt'] ?? json['createdAt'],
+          ),
+          isPublishedToOwner: json['isPublishedToOwner'] as bool? ?? true,
+          requiresAcknowledgement: requiresAck,
+          isAcknowledgedByOwner: ackAt != null,
+          acknowledgedAt: ackAt,
+        ),
+      ];
+    }
+
     return ProjectDocument(
       id: json['id'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
       title: json['title'] as String? ?? '',
       category: DocumentCategory.fromJson(json['category']),
-      revisions: rawRevisions
-          .whereType<Map<String, dynamic>>()
-          .map(DocumentRevision.fromJson)
-          .toList(growable: false),
+      revisions: revisions,
       comments: rawComments
           .whereType<Map<String, dynamic>>()
           .map(DocumentComment.fromJson)

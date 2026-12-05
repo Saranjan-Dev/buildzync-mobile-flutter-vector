@@ -13,4 +13,9 @@ abstract interface class AccountRepository {
   });
 
   Future<UserProfile> updateLanguage(String localeCode);
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 }

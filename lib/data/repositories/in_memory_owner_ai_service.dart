@@ -214,6 +214,8 @@ final class InMemoryOwnerAiService implements OwnerAiService {
     required String text,
     required String targetLocale,
     bool formalize = false,
+    String? threadId,
+    String? messageId,
   }) async {
     await _store.delay();
     final trimmed = text.trim();

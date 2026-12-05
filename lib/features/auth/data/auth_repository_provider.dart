@@ -9,7 +9,7 @@ import 'stub_auth_repository.dart';
 /// to `true`) to swap the temporary stub for the .NET JWT backend in 1 line.
 const bool useLiveAuthApi = bool.fromEnvironment(
   'USE_LIVE_AUTH_API',
-  defaultValue: false,
+  defaultValue: true,
 );
 
 /// Single provider binding [AuthRepository] for the entire application.

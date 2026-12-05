@@ -9,4 +9,19 @@ abstract interface class MessageRepository {
     required String text,
     String? attachmentName,
   });
+
+  Future<List<ChatThread>> getThreads(String projectId);
+
+  Future<List<ChatMessage>> getThreadMessages(
+    String projectId,
+    String threadId,
+  );
+
+  Future<ChatMessage> sendThreadMessage({
+    required String projectId,
+    required String threadId,
+    required String text,
+    String? attachmentFileAssetId,
+    String? attachmentUrl,
+  });
 }

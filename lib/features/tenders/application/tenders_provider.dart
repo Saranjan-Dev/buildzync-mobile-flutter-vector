@@ -89,7 +89,11 @@ final class TenderActionsNotifier extends Notifier<AsyncValue<void>> {
     try {
       final cancelled = await ref
           .read(tenderRepositoryProvider)
-          .cancelInvitation(invitationId: invitationId, reason: reason);
+          .cancelInvitation(
+            invitationId: invitationId,
+            reason: reason,
+            projectId: projectId,
+          );
       _invalidateProjectScopes(projectId);
       state = const AsyncData(null);
       return cancelled;

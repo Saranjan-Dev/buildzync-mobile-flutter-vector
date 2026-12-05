@@ -1,5 +1,6 @@
 import '../../core/money/money.dart';
 import '../../core/network/api_client.dart';
+import '../../core/network/api_exception.dart';
 import '../models/decision.dart';
 import 'approval_repository.dart';
 
@@ -10,33 +11,42 @@ final class ApiApprovalRepository implements ApprovalRepository {
   final ApiClient _client;
 
   @override
-  Future<List<OwnerDecisionItem>> getDecisions(String projectId) {
-    return _client.get<List<OwnerDecisionItem>>(
-      '/projects/$projectId/decisions',
-      parser: (data) {
-        final rawList = data is List
-            ? data
-            : (data as Map<String, dynamic>)['items'] as List<dynamic>? ??
-                  const [];
-        return rawList
-            .whereType<Map<String, dynamic>>()
-            .map(OwnerDecisionItem.fromJson)
-            .toList(growable: false);
-      },
-    );
+  Future<List<OwnerDecisionItem>> getDecisions(String projectId) async {
+    try {
+      return await _client.get<List<OwnerDecisionItem>>(
+        '/projects/$projectId/decisions',
+        parser: (data) {
+          final rawList = data is List
+              ? data
+              : (data is Map<String, dynamic>
+                    ? data['items'] as List<dynamic>? ?? const []
+                    : const []);
+          return rawList
+              .whereType<Map<String, dynamic>>()
+              .map(OwnerDecisionItem.fromJson)
+              .toList(growable: false);
+        },
+      );
+    } on NotFoundException {
+      return const [];
+    }
   }
 
   @override
   Future<OwnerDecisionItem?> getDecisionById(
     String projectId,
     String decisionId,
-  ) {
-    return _client.get<OwnerDecisionItem?>(
-      '/owner/projects/$projectId/decisions/$decisionId',
-      parser: (data) => data is Map<String, dynamic>
-          ? OwnerDecisionItem.fromJson(data)
-          : null,
-    );
+  ) async {
+    try {
+      return await _client.get<OwnerDecisionItem?>(
+        '/owner/projects/$projectId/decisions/$decisionId',
+        parser: (data) => data is Map<String, dynamic>
+            ? OwnerDecisionItem.fromJson(data)
+            : null,
+      );
+    } on NotFoundException {
+      return null;
+    }
   }
 
   @override

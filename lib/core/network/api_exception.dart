@@ -35,6 +35,19 @@ final class ProblemDetails {
       }
     }
 
+    final rawFieldErrors = json['fieldErrors'];
+    if (rawFieldErrors is List) {
+      for (final item in rawFieldErrors) {
+        if (item is Map<String, dynamic>) {
+          final field = (item['field'] as String?)?.trim() ?? 'general';
+          final msg = (item['message'] as String?)?.trim() ??
+              (item['code'] as String?)?.trim() ??
+              'Invalid value.';
+          parsedErrors.putIfAbsent(field, () => <String>[]).add(msg);
+        }
+      }
+    }
+
     return ProblemDetails(
       type: json['type'] as String?,
       title: json['title'] as String?,
@@ -44,6 +57,15 @@ final class ProblemDetails {
       traceId: json['traceId'] as String?,
       errors: parsedErrors,
     );
+  }
+
+  /// Returns a concise user-facing error message, preferring specific field
+  /// error details when the top-level `detail` is generic validation text.
+  String? get firstFieldError {
+    for (final list in errors.values) {
+      if (list.isNotEmpty) return list.first;
+    }
+    return null;
   }
 }
 

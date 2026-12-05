@@ -11,7 +11,7 @@ final class ApiAccountRepository implements AccountRepository {
   @override
   Future<UserProfile> getProfile() {
     return _client.get<UserProfile>(
-      '/owner/account/profile',
+      '/auth/me',
       parser: (data) => UserProfile.fromJson(data as Map<String, dynamic>),
     );
   }
@@ -24,14 +24,13 @@ final class ApiAccountRepository implements AccountRepository {
     String? nicNumber,
     String? profilePhoto,
   }) {
-    return _client.put<UserProfile>(
-      '/owner/account/profile',
+    return _client.patch<UserProfile>(
+      '/auth/me',
       data: {
-        'name': name.trim(),
+        'fullName': name.trim(),
         'phone': phone.trim(),
-        'address': ?address?.trim(),
-        'nicNumber': ?nicNumber?.trim(),
-        'profilePhoto': ?profilePhoto,
+        if (address != null) 'address': address.trim(),
+        'profilePhotoUrl': ?profilePhoto,
       },
       parser: (data) => UserProfile.fromJson(data as Map<String, dynamic>),
     );
@@ -39,10 +38,25 @@ final class ApiAccountRepository implements AccountRepository {
 
   @override
   Future<UserProfile> updateLanguage(String localeCode) {
-    return _client.put<UserProfile>(
-      '/owner/account/language',
-      data: {'preferredLanguage': localeCode},
+    return _client.patch<UserProfile>(
+      '/auth/me',
+      data: {'preferredLocale': localeCode},
       parser: (data) => UserProfile.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) {
+    return _client.post<void>(
+      '/auth/change-password',
+      data: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+      parser: (_) {},
     );
   }
 }

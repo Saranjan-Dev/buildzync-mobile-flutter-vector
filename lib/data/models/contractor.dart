@@ -155,22 +155,57 @@ final class Contractor {
   factory Contractor.fromJson(Map<String, dynamic> json) {
     final rawProjects = json['previousProjects'] as List<dynamic>? ?? const [];
     final rawReviews = json['verifiedReviews'] as List<dynamic>? ?? const [];
+    final rawExperience = json['experienceYears'];
+    final experienceStr = switch (rawExperience) {
+      int v => '$v yrs',
+      num v => '${v.toInt()} yrs',
+      String s => s,
+      _ => '',
+    };
+    final rawOnTimePct = json['onTimeRatePct'];
+    final onTimeRateStr = json['onTimeRate'] as String? ??
+        (rawOnTimePct is num ? '${rawOnTimePct.toInt()}%' : '');
+    final verificationState = json['verificationState']?.toString();
+    final verificationBadge =
+        json['verificationBadge'] as String? ??
+        json['verifiedScopeLabel'] as String? ??
+        (verificationState == 'Verified'
+            ? 'CIDA Verified'
+            : (verificationState ?? ''));
+
     return Contractor(
-      id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? '',
-      location: json['location'] as String? ?? '',
-      services: parseStringList(json['services']),
-      verificationBadge: json['verificationBadge'] as String? ?? '',
-      thumbnail: json['thumbnail'] as String? ?? '',
+      id: json['id'] as String? ?? json['organisationId'] as String? ?? '',
+      name:
+          json['name'] as String? ??
+          json['tradingName'] as String? ??
+          json['legalName'] as String? ??
+          '',
+      location:
+          json['location'] as String? ??
+          json['locationSummary'] as String? ??
+          json['headOfficeAddress'] as String? ??
+          '',
+      services: parseStringList(
+        json['services'] ?? json['serviceCategories'],
+      ),
+      verificationBadge: verificationBadge,
+      thumbnail:
+          json['thumbnail'] as String? ??
+          json['thumbnailUrl'] as String? ??
+          json['coverImageUrl'] as String? ??
+          '',
       portfolioPhotos: parseStringList(json['portfolioPhotos']),
-      rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
+      rating:
+          (json['rating'] as num?)?.toDouble() ??
+          (json['ratingAvg'] as num?)?.toDouble() ??
+          0.0,
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
-      experienceYears: json['experienceYears'] as String? ?? '',
+      experienceYears: experienceStr,
       bio: json['bio'] as String? ?? '',
       isSaved: json['isSaved'] as bool? ?? false,
       cidaGrade: json['cidaGrade'] as String? ?? '',
       businessRegNo: json['businessRegNo'] as String? ?? '',
-      onTimeRate: json['onTimeRate'] as String? ?? '',
+      onTimeRate: onTimeRateStr,
       previousProjects: rawProjects
           .whereType<Map<String, dynamic>>()
           .map(ContractorProject.fromJson)

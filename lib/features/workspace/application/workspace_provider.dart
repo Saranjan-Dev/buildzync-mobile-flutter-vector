@@ -39,3 +39,8 @@ final projectDocumentsProvider =
           .watch(documentRepositoryProvider)
           .getDocumentsForProject(query.projectId, category: query.category);
     });
+
+final projectDailyReportsProvider =
+    FutureProvider.family<List<DailySiteReport>, String>((ref, projectId) {
+      return ref.watch(milestoneRepositoryProvider).getDailyReports(projectId);
+    });

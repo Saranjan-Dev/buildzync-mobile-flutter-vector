@@ -16,10 +16,15 @@ enum AuthUserCategory {
   static AuthUserCategory fromApi(String? raw) {
     final normalized = raw?.trim().toUpperCase();
     return switch (normalized) {
-      'OWNER' => AuthUserCategory.owner,
-      'CONTRACTOR_PM' || 'CONTRACTOR' => AuthUserCategory.contractorPm,
-      'SITE_SUPERVISOR' || 'SITE_ENGINEER' => AuthUserCategory.siteSupervisor,
-      'PLATFORM_ADMIN' || 'ADMIN' => AuthUserCategory.platformAdmin,
+      'OWNER' || 'PROJECTOWNER' || 'PROJECT_OWNER' => AuthUserCategory.owner,
+      'CONTRACTOR_PM' || 'CONTRACTORPM' || 'CONTRACTOR' =>
+        AuthUserCategory.contractorPm,
+      'SITE_SUPERVISOR' ||
+      'SITESUPERVISOR' ||
+      'SITE_ENGINEER' ||
+      'SITEENGINEER' => AuthUserCategory.siteSupervisor,
+      'PLATFORM_ADMIN' || 'PLATFORMADMIN' || 'ADMIN' =>
+        AuthUserCategory.platformAdmin,
       _ => AuthUserCategory.owner,
     };
   }
@@ -68,7 +73,7 @@ final class OwnerRegistrationRequest {
   };
 }
 
-/// Response DTO returned by `POST /v1/auth/owner/register`.
+/// Response DTO returned by `POST /api/v1/auth/owner/register`.
 @immutable
 final class RegistrationReceipt {
   const RegistrationReceipt({
@@ -76,21 +81,47 @@ final class RegistrationReceipt {
     required this.verificationRequired,
     required this.email,
     this.challengeId,
+    this.session,
   });
 
   final String userId;
   final bool verificationRequired;
   final String email;
   final String? challengeId;
+  final AuthResult? session;
 
   factory RegistrationReceipt.fromJson(
     Map<String, dynamic> json, {
     String fallbackEmail = '',
   }) {
+    final accessToken = json['accessToken'] as String?;
+    final userMap = json['user'] as Map<String, dynamic>?;
+    if (accessToken != null && accessToken.isNotEmpty) {
+      final session = AuthResult.fromJson(json);
+      return RegistrationReceipt(
+        userId: userMap?['userId'] as String? ??
+            json['userId'] as String? ??
+            session.roleProfile.id,
+        verificationRequired: false,
+        email: userMap?['email'] as String? ??
+            (session.roleProfile.email.isNotEmpty
+                ? session.roleProfile.email
+                : fallbackEmail),
+        session: session,
+      );
+    }
+
     return RegistrationReceipt(
-      userId: json['userId'] as String? ?? json['id'] as String? ?? '',
+      userId:
+          userMap?['userId'] as String? ??
+          json['userId'] as String? ??
+          json['id'] as String? ??
+          '',
       verificationRequired: json['verificationRequired'] as bool? ?? true,
-      email: json['email'] as String? ?? fallbackEmail,
+      email:
+          userMap?['email'] as String? ??
+          json['email'] as String? ??
+          fallbackEmail,
       challengeId: json['challengeId'] as String?,
     );
   }
@@ -172,17 +203,24 @@ final class AuthResult {
   final UserProfile roleProfile;
 
   factory AuthResult.fromJson(Map<String, dynamic> json) {
-    final rawExpiry = json['expiresAtUtc'] as String? ?? json['expiresAt'] as String?;
+    final rawExpiry =
+        json['expiresAtUtc'] as String? ??
+        json['accessTokenExpiresAt'] as String? ??
+        json['expiresAt'] as String?;
     final profileMap =
         json['roleProfile'] as Map<String, dynamic>? ??
         json['user'] as Map<String, dynamic>? ??
         const <String, dynamic>{};
+    final rawCategory =
+        json['userCategory'] as String? ??
+        profileMap['userCategory'] as String? ??
+        profileMap['role'] as String?;
 
     return AuthResult(
       accessToken: json['accessToken'] as String? ?? '',
       refreshToken: json['refreshToken'] as String? ?? '',
       expiresAtUtc: rawExpiry != null ? DateTime.tryParse(rawExpiry) : null,
-      userCategory: AuthUserCategory.fromApi(json['userCategory'] as String?),
+      userCategory: AuthUserCategory.fromApi(rawCategory),
       roleProfile: UserProfile.fromJson(profileMap),
     );
   }
@@ -256,10 +294,13 @@ final class GoogleExchangeRequest {
   Map<String, dynamic> toJson() => {
     'attemptId': attemptId,
     'state': state,
+    'clientPlatform': 'FlutterOwner',
     'proof': {
+      'proofType':
+          (idToken != null && idToken!.isNotEmpty) ? 'IdToken' : 'AuthorizationCode',
       if (idToken != null && idToken!.isNotEmpty) 'idToken': idToken,
       if (authorizationCode != null && authorizationCode!.isNotEmpty)
-        'authorizationCode': authorizationCode,
+        'code': authorizationCode,
     },
   };
 }

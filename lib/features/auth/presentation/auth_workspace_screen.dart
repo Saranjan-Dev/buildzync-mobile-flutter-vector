@@ -192,6 +192,10 @@ class _AuthWorkspaceScreenState extends ConsumerState<AuthWorkspaceScreen> {
           password: _regPasswordCtrl.text,
         );
     if (sent && mounted) {
+      if (ref.read(authNotifierProvider).status == AuthStatus.authenticated) {
+        _navigateAfterAuth();
+        return;
+      }
       _otpCtrl.clear();
       _startResendCooldown();
       _switchMode(AuthWorkspaceMode.otp, clearFeedback: false);

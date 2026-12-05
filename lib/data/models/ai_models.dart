@@ -19,12 +19,44 @@ final class AiScopeDraftResult {
   final String advisoryNote;
 
   factory AiScopeDraftResult.fromJson(Map<String, dynamic> json) {
+    final sectionsRaw = json['sections'] as List<dynamic>? ?? const [];
+    final sectionTexts = sectionsRaw
+        .whereType<Map<String, dynamic>>()
+        .map((s) {
+          final h = s['heading'] as String? ?? '';
+          final c = s['content'] as String? ?? '';
+          return h.isNotEmpty ? '$h: $c' : c;
+        })
+        .where((s) => s.isNotEmpty)
+        .toList(growable: false);
+
+    final draftTitle = json['draftTitle'] as String? ?? '';
+    final draftSummary = json['draftSummary'] as String? ?? '';
+    final structuredFromBackend = [
+      if (draftTitle.isNotEmpty) draftTitle,
+      if (draftSummary.isNotEmpty) draftSummary,
+      ...sectionTexts,
+    ].join('\n\n');
+
+    final checklist = [
+      ...parseStringList(json['extractedChecklist']),
+      ...parseStringList(json['suggestedExclusions'])
+          .map((e) => 'Exclusion: $e'),
+      ...parseStringList(json['clarifyingQuestions'])
+          .map((q) => 'Clarify: $q'),
+    ];
+
     return AiScopeDraftResult(
-      structuredScope: json['structuredScope'] as String? ?? '',
-      extractedChecklist: parseStringList(json['extractedChecklist']),
-      detectedLocale: json['detectedLocale'] as String? ?? 'en',
+      structuredScope:
+          json['structuredScope'] as String? ?? structuredFromBackend,
+      extractedChecklist: checklist,
+      detectedLocale:
+          json['detectedLocale'] as String? ??
+          json['locale'] as String? ??
+          'en',
       advisoryNote:
           json['advisoryNote'] as String? ??
+          json['advisoryDisclaimer'] as String? ??
           'AI-generated scope draft. Review and edit before saving.',
     );
   }
@@ -57,16 +89,35 @@ final class AiBudgetSanityResult {
   final String disclaimer;
 
   factory AiBudgetSanityResult.fromJson(Map<String, dynamic> json) {
+    final estimatedMin =
+        Money.tryFromJson(
+          json['estimatedMinMinorUnits'] ?? json['estimatedLowMinorUnits'],
+        ) ??
+        Money.zero();
+    final estimatedMax =
+        Money.tryFromJson(
+          json['estimatedMaxMinorUnits'] ?? json['estimatedHighMinorUnits'],
+        ) ??
+        Money.zero();
+    final rateMinor = Money.tryFromJson(json['plannedRatePerSqFtMinorUnits']);
+    final rateLabel = json['ratePerSqFtLabel'] as String? ??
+        (rateMinor != null
+            ? 'LKR ${rateMinor.wholeMajorUnits} / sq ft'
+            : '');
     return AiBudgetSanityResult(
-      estimatedMin:
-          Money.tryFromJson(json['estimatedMinMinorUnits']) ?? Money.zero(),
-      estimatedMax:
-          Money.tryFromJson(json['estimatedMaxMinorUnits']) ?? Money.zero(),
-      ratePerSqFtLabel: json['ratePerSqFtLabel'] as String? ?? '',
-      statusLabel: json['statusLabel'] as String? ?? 'Within Typical Range',
-      advisoryWarnings: parseStringList(json['advisoryWarnings']),
+      estimatedMin: estimatedMin,
+      estimatedMax: estimatedMax,
+      ratePerSqFtLabel: rateLabel,
+      statusLabel:
+          json['statusLabel'] as String? ??
+          json['assessmentBand'] as String? ??
+          'Within Typical Range',
+      advisoryWarnings: parseStringList(
+        json['advisoryWarnings'] ?? json['caveats'],
+      ),
       disclaimer:
           json['disclaimer'] as String? ??
+          json['advisoryDisclaimer'] as String? ??
           'Advisory benchmark only. Owner selects final target budget.',
     );
   }
@@ -99,13 +150,43 @@ final class AiQuotationComparisonResult {
   final String disclaimer;
 
   factory AiQuotationComparisonResult.fromJson(Map<String, dynamic> json) {
+    final rawQuotes = json['quotations'] as List<dynamic>? ?? const [];
+    final quoteItems = rawQuotes.whereType<Map<String, dynamic>>().toList();
+    String lowestContractor = json['lowestBidContractor'] as String? ?? '';
+    if (lowestContractor.isEmpty && quoteItems.isNotEmpty) {
+      quoteItems.sort((a, b) {
+        final aBid =
+            Money.tryFromJson(a['totalBidMinorUnits']) ?? Money.zero();
+        final bBid =
+            Money.tryFromJson(b['totalBidMinorUnits']) ?? Money.zero();
+        return aBid.compareTo(bBid);
+      });
+      lowestContractor =
+          quoteItems.first['contractorTradingName'] as String? ?? '';
+    }
+
+    final observations = parseStringList(
+      json['insights'] ?? json['keyObservations'],
+    );
+    final lowestBid = Money.tryFromJson(json['lowestBidMinorUnits']);
+    final highestBid = Money.tryFromJson(json['highestBidMinorUnits']);
+    final derivedVariance = (lowestBid != null && highestBid != null)
+        ? 'Range: LKR ${lowestBid.wholeMajorUnits} – LKR ${highestBid.wholeMajorUnits}'
+        : '';
+
     return AiQuotationComparisonResult(
-      headline: json['headline'] as String? ?? '',
-      lowestBidContractor: json['lowestBidContractor'] as String? ?? '',
-      varianceSummary: json['varianceSummary'] as String? ?? '',
-      insights: parseStringList(json['insights']),
+      headline:
+          json['headline'] as String? ??
+          (observations.isNotEmpty
+              ? observations.first
+              : 'Quotation Comparison Summary'),
+      lowestBidContractor: lowestContractor,
+      varianceSummary:
+          json['varianceSummary'] as String? ?? derivedVariance,
+      insights: observations,
       disclaimer:
           json['disclaimer'] as String? ??
+          json['advisoryDisclaimer'] as String? ??
           'Comparison derived from authorised submitted quotation revisions only.',
     );
   }
@@ -135,14 +216,38 @@ final class AiBoqRiskResult {
   final String disclaimer;
 
   factory AiBoqRiskResult.fromJson(Map<String, dynamic> json) {
+    final rawFlags = json['riskFlags'] as List<dynamic>? ?? const [];
+    final flaggedFromBackend = rawFlags
+        .whereType<Map<String, dynamic>>()
+        .map((f) {
+          final sev = f['severity'] as String? ?? '';
+          final msg = f['message'] as String? ?? '';
+          final code = f['itemCode'] as String? ?? '';
+          final prefix = [if (sev.isNotEmpty) '[$sev]', if (code.isNotEmpty) code]
+              .join(' ');
+          return prefix.isNotEmpty ? '$prefix: $msg' : msg;
+        })
+        .where((s) => s.isNotEmpty)
+        .toList(growable: false);
+
+    final unpricedCount =
+        (json['unpricedLineItemsCount'] as num?)?.toInt() ?? 0;
+    final derivedRisk = unpricedCount > 0 || rawFlags.length >= 3
+        ? 'Attention Needed'
+        : (rawFlags.isNotEmpty ? 'Moderate' : 'Low');
+
     return AiBoqRiskResult(
-      riskLevel: json['riskLevel'] as String? ?? 'Low',
-      flaggedItems: parseStringList(json['flaggedItems']),
+      riskLevel: json['riskLevel'] as String? ?? derivedRisk,
+      flaggedItems: flaggedFromBackend.isNotEmpty
+          ? flaggedFromBackend
+          : parseStringList(json['flaggedItems']),
       clarificationSuggestions: parseStringList(
-        json['clarificationSuggestions'],
+        json['clarificationSuggestions'] ??
+            json['suggestedClarificationPrompts'],
       ),
       disclaimer:
           json['disclaimer'] as String? ??
+          json['advisoryDisclaimer'] as String? ??
           'Read-only BOQ advisory analysis. Does not modify contractor quotation figures.',
     );
   }
@@ -168,10 +273,20 @@ final class AiAgreementClause {
   final String? attentionNote;
 
   factory AiAgreementClause.fromJson(Map<String, dynamic> json) {
+    final clauseId = json['clauseId'] as String? ?? '';
+    final clauseTitle = json['clauseTitle'] as String? ?? '';
+    final fallbackRef = clauseId.isNotEmpty && clauseTitle.isNotEmpty
+        ? '$clauseId · $clauseTitle'
+        : (clauseTitle.isNotEmpty ? clauseTitle : clauseId);
     return AiAgreementClause(
-      clauseRef: json['clauseRef'] as String? ?? '',
-      plainExplanation: json['plainExplanation'] as String? ?? '',
-      attentionNote: json['attentionNote'] as String?,
+      clauseRef: json['clauseRef'] as String? ?? fallbackRef,
+      plainExplanation:
+          json['plainExplanation'] as String? ??
+          json['plainLanguageSummary'] as String? ??
+          '',
+      attentionNote:
+          json['attentionNote'] as String? ??
+          json['ownerResponsibilityNote'] as String?,
     );
   }
 
@@ -198,16 +313,25 @@ final class AiAgreementExplanationResult {
   final String disclaimer;
 
   factory AiAgreementExplanationResult.fromJson(Map<String, dynamic> json) {
-    final rawClauses = json['keyClauses'] as List<dynamic>? ?? const [];
+    final rawClauses =
+        json['keyClauses'] as List<dynamic>? ??
+        json['clauses'] as List<dynamic>? ??
+        const [];
     return AiAgreementExplanationResult(
-      plainLanguageSummary: json['plainLanguageSummary'] as String? ?? '',
+      plainLanguageSummary:
+          json['plainLanguageSummary'] as String? ??
+          json['executiveSummary'] as String? ??
+          '',
       keyClauses: rawClauses
           .whereType<Map<String, dynamic>>()
           .map(AiAgreementClause.fromJson)
           .toList(growable: false),
-      ownerProtectionNotes: parseStringList(json['ownerProtectionNotes']),
+      ownerProtectionNotes: parseStringList(
+        json['ownerProtectionNotes'] ?? json['uncertaintiesOrChecklist'],
+      ),
       disclaimer:
           json['disclaimer'] as String? ??
+          json['legalDisclaimer'] as String? ??
           'Advisory plain-language summary only. Not legal advice or contract certification.',
     );
   }
@@ -237,11 +361,18 @@ final class AiChatTranslationResult {
 
   factory AiChatTranslationResult.fromJson(Map<String, dynamic> json) {
     return AiChatTranslationResult(
-      translatedText: json['translatedText'] as String? ?? '',
+      translatedText:
+          json['translatedText'] as String? ??
+          json['draftTranslatedText'] as String? ??
+          '',
       targetLocale: json['targetLocale'] as String? ?? 'en',
-      isFormalized: json['isFormalized'] as bool? ?? false,
+      isFormalized:
+          json['isFormalized'] as bool? ??
+          json['formalized'] as bool? ??
+          false,
       disclaimer:
           json['disclaimer'] as String? ??
+          json['advisoryDisclaimer'] as String? ??
           'AI draft preview only. Review before sending.',
     );
   }
@@ -268,9 +399,10 @@ final class AiVisualCheckPoint {
 
   factory AiVisualCheckPoint.fromJson(Map<String, dynamic> json) {
     return AiVisualCheckPoint(
-      title: json['title'] as String? ?? '',
+      title: json['title'] as String? ?? json['label'] as String? ?? '',
       status: json['status'] as String? ?? 'Aligned',
-      detail: json['detail'] as String? ?? '',
+      detail:
+          json['detail'] as String? ?? json['observation'] as String? ?? '',
     );
   }
 
@@ -297,17 +429,29 @@ final class AiVisualPrecheckResult {
   final String disclaimer;
 
   factory AiVisualPrecheckResult.fromJson(Map<String, dynamic> json) {
-    final rawChecks = json['checkPoints'] as List<dynamic>? ?? const [];
+    final rawChecks =
+        json['checkPoints'] as List<dynamic>? ??
+        json['checks'] as List<dynamic>? ??
+        const [];
+    final readiness =
+        (json['readinessPercent'] as num?)?.toInt() ??
+        (json['readinessScorePct'] as num?)?.toInt() ??
+        0;
+    final evCount = (json['publishedEvidenceCount'] as num?)?.toInt();
     return AiVisualPrecheckResult(
-      readinessPercent: (json['readinessPercent'] as num?)?.toInt() ?? 0,
+      readinessPercent: readiness,
       stageAlignmentLabel:
-          json['stageAlignmentLabel'] as String? ?? 'Stage Context Aligned',
+          json['stageAlignmentLabel'] as String? ??
+          (evCount != null
+              ? '$evCount Published Evidence Item(s)'
+              : 'Stage Context Aligned'),
       checkPoints: rawChecks
           .whereType<Map<String, dynamic>>()
           .map(AiVisualCheckPoint.fromJson)
           .toList(growable: false),
       disclaimer:
           json['disclaimer'] as String? ??
+          json['advisoryDisclaimer'] as String? ??
           'Advisory visual pre-check on PM-published photos only. Never certifies structural quality.',
     );
   }

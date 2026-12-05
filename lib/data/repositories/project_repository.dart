@@ -119,6 +119,12 @@ abstract interface class ProjectRepository {
 
   Future<Project> markTenderReady(String projectId);
 
+  Future<void> deleteProject(String projectId);
+
+  Future<List<ProjectStatusHistoryItem>> getProjectStatusHistory(
+    String projectId,
+  );
+
   Future<Project> updateSharedAttachments(
     String projectId,
     Set<String> sharedAttachmentIds,

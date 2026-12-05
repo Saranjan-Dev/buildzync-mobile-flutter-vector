@@ -252,6 +252,33 @@ final class InMemoryProjectRepository implements ProjectRepository {
   }
 
   @override
+  Future<void> deleteProject(String projectId) async {
+    await _store.delay();
+    _store.projects.removeWhere((p) => p.id == projectId);
+  }
+
+  @override
+  Future<List<ProjectStatusHistoryItem>> getProjectStatusHistory(
+    String projectId,
+  ) async {
+    await _store.delay();
+    final project = await getProjectById(projectId);
+    if (project == null) return const [];
+    return [
+      ProjectStatusHistoryItem(
+        id: 'hist_${project.id}_1',
+        projectId: project.id,
+        fromStatus: null,
+        toStatus: project.status,
+        changedByUserId: _store.ownerProfile.id,
+        changedByRole: 'ProjectOwner',
+        note: 'Current status',
+        occurredAt: project.lastUpdated,
+      ),
+    ];
+  }
+
+  @override
   Future<Project> updateSharedAttachments(
     String projectId,
     Set<String> sharedAttachmentIds,

@@ -35,6 +35,8 @@ abstract interface class QuotationRepository {
 
   Future<Quotation?> getQuotationById(String quotationId);
 
+  Future<List<QuotationLineItem>> getBoqLines(String quotationId);
+
   Future<QuotationComparisonSummary> compareQuotations(String projectId);
 
   Future<Quotation> postClarification({

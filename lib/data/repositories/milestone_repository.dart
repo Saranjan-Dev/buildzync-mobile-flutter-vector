@@ -53,4 +53,7 @@ abstract interface class MilestoneRepository {
     required String reason,
     required int expectedVersion,
   });
+
+  /// Lists published daily site diary reports for [projectId].
+  Future<List<DailySiteReport>> getDailyReports(String projectId);
 }

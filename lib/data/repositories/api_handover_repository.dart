@@ -1,20 +1,26 @@
 import '../../core/network/api_client.dart';
+import '../../core/network/api_exception.dart';
 import '../models/handover.dart';
 import 'handover_repository.dart';
 
-/// `.NET` ASP.NET Core API v2.4 implementation of [HandoverRepository].
+/// Live `.NET` ASP.NET Core Web API implementation of [HandoverRepository].
 final class ApiHandoverRepository implements HandoverRepository {
   ApiHandoverRepository(this._client);
 
   final ApiClient _client;
 
   @override
-  Future<DigitalHandover?> getHandover(String projectId) {
-    return _client.get<DigitalHandover?>(
-      '/owner/projects/$projectId/handover',
-      parser: (data) =>
-          data is Map<String, dynamic> ? DigitalHandover.fromJson(data) : null,
-    );
+  Future<DigitalHandover?> getHandover(String projectId) async {
+    try {
+      return await _client.get<DigitalHandover?>(
+        '/projects/$projectId/handover',
+        parser: (data) => data is Map<String, dynamic>
+            ? DigitalHandover.fromJson(data)
+            : null,
+      );
+    } on NotFoundException {
+      return null;
+    }
   }
 
   @override
@@ -25,10 +31,7 @@ final class ApiHandoverRepository implements HandoverRepository {
   }) {
     return _client.post<DigitalHandover>(
       '/owner/projects/$projectId/handover/accept',
-      data: {
-        'handoverId': handoverId,
-        'expectedVersion': expectedVersion,
-      },
+      data: {'expectedRowVersion': expectedVersion},
       parser: (data) => DigitalHandover.fromJson(data as Map<String, dynamic>),
     );
   }
@@ -43,9 +46,8 @@ final class ApiHandoverRepository implements HandoverRepository {
     return _client.post<DigitalHandover>(
       '/owner/projects/$projectId/handover/return',
       data: {
-        'handoverId': handoverId,
-        'reason': reason.trim(),
-        'expectedVersion': expectedVersion,
+        'returnReason': reason.trim(),
+        'expectedRowVersion': expectedVersion,
       },
       parser: (data) => DigitalHandover.fromJson(data as Map<String, dynamic>),
     );
@@ -57,15 +59,15 @@ final class ApiHandoverRepository implements HandoverRepository {
     required String handoverId,
     required double rating,
     required String comment,
-  }) {
-    return _client.post<DigitalHandover>(
-      '/owner/projects/$projectId/handover/review',
-      data: {
-        'handoverId': handoverId,
-        'rating': rating,
-        'comment': comment.trim(),
-      },
-      parser: (data) => DigitalHandover.fromJson(data as Map<String, dynamic>),
+  }) async {
+    final current = await getHandover(projectId);
+    if (current == null) {
+      throw StateError('Handover $handoverId not found.');
+    }
+    return current.copyWith(
+      ownerRating: rating,
+      ownerReviewComment: comment.trim(),
+      ownerReviewedAt: DateTime.now().toUtc(),
     );
   }
 }

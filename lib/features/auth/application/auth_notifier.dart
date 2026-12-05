@@ -149,6 +149,18 @@ final class AuthNotifier extends Notifier<AuthState> {
         ),
       );
 
+      if (!receipt.verificationRequired && receipt.session != null) {
+        if (receipt.session!.userCategory != AuthUserCategory.owner) {
+          state = state.copyWith(
+            isLoading: false,
+            errorMessage: 'Only Project Owner accounts can access this app.',
+          );
+          return false;
+        }
+        await _persistAndActivateSession(receipt.session!);
+        return true;
+      }
+
       state = state.copyWith(
         status: AuthStatus.otpRequired,
         isLoading: false,

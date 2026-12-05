@@ -2,7 +2,7 @@ import '../../core/network/api_client.dart';
 import '../models/agreement.dart';
 import 'agreement_repository.dart';
 
-/// `.NET` ASP.NET Core API v2.4 implementation of [AgreementRepository].
+/// Live `.NET` ASP.NET Core Web API implementation of [AgreementRepository].
 final class ApiAgreementRepository implements AgreementRepository {
   ApiAgreementRepository(this._client);
 
@@ -12,14 +12,37 @@ final class ApiAgreementRepository implements AgreementRepository {
   Future<Agreement> getOrPrepareAgreement({
     required String projectId,
     String? quotationId,
-  }) {
-    final query = quotationId != null && quotationId.isNotEmpty
-        ? '?quotationId=$quotationId'
-        : '';
-    return _client.get<Agreement>(
-      '/owner/projects/$projectId/agreement$query',
-      parser: (data) => Agreement.fromJson(data as Map<String, dynamic>),
+  }) async {
+    final list = await _client.get<List<Map<String, dynamic>>>(
+      '/projects/$projectId/agreements',
+      parser: (data) {
+        final rawList = data is List
+            ? data
+            : (data is Map<String, dynamic>
+                  ? data['items'] as List<dynamic>? ?? const []
+                  : const []);
+        return rawList.whereType<Map<String, dynamic>>().toList(growable: false);
+      },
     );
+
+    if (list.isEmpty) {
+      throw StateError('No agreement draft found for project $projectId.');
+    }
+
+    final selected = (quotationId != null && quotationId.isNotEmpty)
+        ? list.firstWhere(
+            (a) => a['quotationId'] == quotationId,
+            orElse: () => list.first,
+          )
+        : list.first;
+
+    final agreementId =
+        selected['id'] as String? ?? selected['agreementId'] as String? ?? '';
+    if (agreementId.isEmpty) {
+      return Agreement.fromJson(selected);
+    }
+
+    return _getAgreementDetail(agreementId);
   }
 
   @override
@@ -27,12 +50,26 @@ final class ApiAgreementRepository implements AgreementRepository {
     required String projectId,
     required String agreementId,
     required int expectedVersion,
-  }) {
-    return _client.post<Agreement>(
-      '/owner/projects/$projectId/agreements/$agreementId/confirm',
-      data: {'expectedVersion': expectedVersion},
-      parser: (data) => Agreement.fromJson(data as Map<String, dynamic>),
+  }) async {
+    final detail = await _getAgreementDetail(agreementId);
+    final signatoryName =
+        (detail.ownerFullName != null && detail.ownerFullName!.trim().isNotEmpty)
+            ? detail.ownerFullName!.trim()
+            : 'Project Owner';
+
+    await _client.post<void>(
+      '/owner/agreements/$agreementId/sign',
+      data: {
+        'signatoryName': signatoryName,
+        'acceptedTerms': true,
+        'expectedVersionNo': detail.version,
+        if (detail.documentSha256 != null && detail.documentSha256!.isNotEmpty)
+          'expectedDocumentSha256': detail.documentSha256,
+      },
+      parser: (_) {},
     );
+
+    return _getAgreementDetail(agreementId);
   }
 
   @override
@@ -43,11 +80,15 @@ final class ApiAgreementRepository implements AgreementRepository {
     required int expectedVersion,
   }) {
     return _client.post<Agreement>(
-      '/owner/projects/$projectId/agreements/$agreementId/return',
-      data: {
-        'reason': reason.trim(),
-        'expectedVersion': expectedVersion,
-      },
+      '/agreements/$agreementId/return-for-amendment',
+      data: {'reason': reason.trim()},
+      parser: (data) => Agreement.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  Future<Agreement> _getAgreementDetail(String agreementId) {
+    return _client.get<Agreement>(
+      '/agreements/$agreementId',
       parser: (data) => Agreement.fromJson(data as Map<String, dynamic>),
     );
   }

@@ -44,6 +44,8 @@ abstract interface class OwnerAiService {
     required String text,
     required String targetLocale,
     bool formalize = false,
+    String? threadId,
+    String? messageId,
   });
 
   /// `OWN-AI-08` — `POST /v1/owner/projects/{projectId}/milestones/{milestoneId}/ai/visual-precheck`

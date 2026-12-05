@@ -49,7 +49,7 @@ final class MilestoneClaim {
 
   factory MilestoneClaim.fromJson(Map<String, dynamic> json) {
     return MilestoneClaim(
-      id: json['id'] as String? ?? '',
+      id: json['id'] as String? ?? json['claimId'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
       milestoneId: json['milestoneId'] as String?,
       milestoneTitle: json['milestoneTitle'] as String? ?? '',
@@ -68,7 +68,7 @@ final class MilestoneClaim {
           Money.tryFromJson(json['unforeseenAmountMinorUnits']) ?? Money.zero(),
       extraCostReason: json['extraCostReason'] as String?,
       supportingEvidenceTitle: json['supportingEvidenceTitle'] as String? ?? '',
-      evidenceFiles: parseStringList(json['evidenceFiles']),
+      evidenceFiles: parseStringList(json['evidenceFiles'] ?? json['sourceIds']),
       status: ClaimStatus.fromJson(json['status']),
       rejectionReason: json['rejectionReason'] as String?,
       clarificationText: json['clarificationText'] as String?,
@@ -212,23 +212,48 @@ final class ExternalPaymentRecord {
   final String? disputeNotes;
 
   factory ExternalPaymentRecord.fromJson(Map<String, dynamic> json) {
+    final statusToken = normalizeEnumToken(json['status']?.toString() ?? '');
+    final contractorAck =
+        json['contractorAcknowledged'] as bool? ??
+        (statusToken == 'verified' || statusToken == 'reconciled');
+    final isDiscrepancy =
+        json['isDiscrepancy'] as bool? ?? (statusToken == 'disputed');
+
     return ExternalPaymentRecord(
-      id: json['id'] as String? ?? '',
+      id: json['id'] as String? ?? json['paymentEventId'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
-      claimId: json['claimId'] as String? ?? '',
+      claimId:
+          json['claimId'] as String? ??
+          json['milestoneClaimId'] as String? ??
+          '',
       amountSent:
-          Money.tryFromJson(json['amountSentMinorUnits']) ?? Money.zero(),
+          Money.tryFromJson(
+            json['amountSentMinorUnits'] ?? json['amountMinorUnits'],
+          ) ??
+          Money.zero(),
       amountAcknowledged: Money.tryFromJson(
-        json['amountAcknowledgedMinorUnits'],
+        json['amountAcknowledgedMinorUnits'] ??
+            json['verifiedAmountMinorUnits'],
       ),
-      dateSent: parseDateTimeOrEpoch(json['dateSent']),
+      dateSent: parseDateTimeOrEpoch(
+        json['dateSent'] ?? json['transferredAt'],
+      ),
       paymentMethod: json['paymentMethod'] as String? ?? '',
-      referenceNumber: json['referenceNumber'] as String? ?? '',
-      receiptDocumentName: json['receiptDocumentName'] as String?,
-      contractorAcknowledged: json['contractorAcknowledged'] as bool? ?? false,
-      acknowledgedAt: tryParseDateTime(json['acknowledgedAt']),
-      isDiscrepancy: json['isDiscrepancy'] as bool? ?? false,
-      disputeNotes: json['disputeNotes'] as String?,
+      referenceNumber:
+          json['referenceNumber'] as String? ??
+          json['paymentReference'] as String? ??
+          '',
+      receiptDocumentName:
+          json['receiptDocumentName'] as String? ??
+          json['slipFileUrl'] as String? ??
+          json['slipFileAssetId'] as String?,
+      contractorAcknowledged: contractorAck,
+      acknowledgedAt: tryParseDateTime(
+        json['acknowledgedAt'] ?? json['verifiedAt'],
+      ),
+      isDiscrepancy: isDiscrepancy,
+      disputeNotes:
+          json['disputeNotes'] as String? ?? json['disputeReason'] as String?,
     );
   }
 

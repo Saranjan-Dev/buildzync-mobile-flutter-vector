@@ -127,24 +127,49 @@ final class MilestoneTask {
   final int rowVersion;
 
   factory MilestoneTask.fromJson(Map<String, dynamic> json) {
+    final rawStatus = json['status']?.toString() ?? '';
+    final normalizedStatus = normalizeEnumToken(rawStatus);
+    final derivedIssueStatus = switch (normalizedStatus) {
+      'defectflagged' => 'Open',
+      'rectifying' => 'RectificationAssigned',
+      _ => null,
+    };
     return MilestoneTask(
       id: json['id'] as String? ?? '',
       milestoneId: json['milestoneId'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
       title: json['title'] as String? ?? '',
-      assigneeName: json['assigneeName'] as String? ?? '',
+      assigneeName:
+          json['assigneeName'] as String? ??
+          json['assignedToUserId'] as String? ??
+          'Site Team',
       status: WorkTaskStatus.fromJson(json['status']),
-      progressPercent: (json['progressPercent'] as num?)?.toInt() ?? 0,
-      dueDate: parseDateTimeOrEpoch(json['dueDate']),
+      progressPercent:
+          (json['progressPercent'] as num?)?.toInt() ??
+          (json['progressPercentage'] as num?)?.toInt() ??
+          0,
+      dueDate: parseDateTimeOrEpoch(
+        json['dueDate'] ?? json['plannedEndDate'] ?? json['updatedAt'],
+      ),
       completedAt: tryParseDateTime(json['completedAt']),
-      instructionNote: json['instructionNote'] as String?,
-      completionNote: json['completionNote'] as String?,
-      verificationPhotos: parseStringList(json['verificationPhotos']),
-      publishedToOwner: json['publishedToOwner'] as bool? ?? false,
+      instructionNote:
+          json['instructionNote'] as String? ?? json['description'] as String?,
+      completionNote:
+          json['completionNote'] as String? ??
+          json['rectificationNotes'] as String?,
+      verificationPhotos: parseStringList(
+        json['verificationPhotos'] ?? json['evidencePhotos'],
+      ),
+      publishedToOwner:
+          json['publishedToOwner'] as bool? ??
+          json['isPublishedToOwner'] as bool? ??
+          false,
       ownerAccepted: json['ownerAccepted'] as bool? ?? false,
       ownerAcceptedAt: tryParseDateTime(json['ownerAcceptedAt']),
-      ownerIssueNote: json['ownerIssueNote'] as String?,
-      ownerIssueStatus: json['ownerIssueStatus'] as String?,
+      ownerIssueNote:
+          json['ownerIssueNote'] as String? ?? json['defectNote'] as String?,
+      ownerIssueStatus:
+          json['ownerIssueStatus'] as String? ?? derivedIssueStatus,
       parentTaskId: json['parentTaskId'] as String?,
       clarificationThread: parseStringList(json['clarificationThread']),
       rowVersion: (json['rowVersion'] as num?)?.toInt() ?? 1,
@@ -301,22 +326,40 @@ final class Milestone {
 
   factory Milestone.fromJson(Map<String, dynamic> json) {
     final rawSnapshots = json['snapshots'] as List<dynamic>? ?? const [];
+    final status = MilestoneStatus.fromJson(json['status']);
+    final reportedPct =
+        (json['reportedPercentComplete'] as num?)?.toInt() ??
+        (json['progressPercentage'] as num?)?.toInt() ??
+        0;
+    final acceptedPct =
+        (json['acceptedPercentComplete'] as num?)?.toInt() ??
+        (status == MilestoneStatus.accepted ? 100 : 0);
     return Milestone(
       id: json['id'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
-      workPackageId: json['workPackageId'] as String?,
+      workPackageId:
+          json['workPackageId'] as String? ??
+          (json['sequenceOrder'] != null
+              ? 'Stage ${json['sequenceOrder']}'
+              : null),
       title: json['title'] as String? ?? '',
       description: json['description'] as String? ?? '',
-      targetDate: parseDateTimeOrEpoch(json['targetDate']),
+      targetDate: parseDateTimeOrEpoch(
+        json['targetDate'] ?? json['revisedTargetDate'],
+      ),
       weightPercentage: (json['weightPercentage'] as num?)?.toDouble() ?? 0.0,
       plannedValue:
-          Money.tryFromJson(json['plannedValueMinorUnits']) ?? Money.zero(),
-      status: MilestoneStatus.fromJson(json['status']),
-      reportedPercentComplete:
-          (json['reportedPercentComplete'] as num?)?.toInt() ?? 0,
-      acceptedPercentComplete:
-          (json['acceptedPercentComplete'] as num?)?.toInt() ?? 0,
-      progressNotes: json['progressNotes'] as String? ?? '',
+          Money.tryFromJson(
+            json['plannedValueMinorUnits'] ?? json['plannedAmountMinorUnits'],
+          ) ??
+          Money.zero(),
+      status: status,
+      reportedPercentComplete: reportedPct,
+      acceptedPercentComplete: acceptedPct,
+      progressNotes:
+          json['progressNotes'] as String? ??
+          json['rejectionReason'] as String? ??
+          '',
       snapshots: rawSnapshots
           .whereType<Map<String, dynamic>>()
           .map(MilestoneSnapshot.fromJson)
@@ -407,4 +450,55 @@ final class Milestone {
     Object.hashAll(snapshots),
     rowVersion,
   );
+}
+
+@immutable
+final class DailySiteReport {
+  const DailySiteReport({
+    required this.id,
+    required this.projectId,
+    required this.reportDate,
+    required this.weatherSummary,
+    required this.workSummary,
+    this.crewCount = 0,
+    this.materialUsageNotes,
+    this.delayNotes,
+    this.safetyNotes,
+    this.evidencePhotos = const [],
+    this.status = 'PublishedToOwner',
+    this.pmReviewNotes,
+    this.publishedAt,
+  });
+
+  final String id;
+  final String projectId;
+  final DateTime reportDate;
+  final String weatherSummary;
+  final String workSummary;
+  final int crewCount;
+  final String? materialUsageNotes;
+  final String? delayNotes;
+  final String? safetyNotes;
+  final List<String> evidencePhotos;
+  final String status;
+  final String? pmReviewNotes;
+  final DateTime? publishedAt;
+
+  factory DailySiteReport.fromJson(Map<String, dynamic> json) {
+    return DailySiteReport(
+      id: json['id'] as String? ?? '',
+      projectId: json['projectId'] as String? ?? '',
+      reportDate: parseDateTimeOrEpoch(json['reportDate'] ?? json['createdAt']),
+      weatherSummary: json['weatherSummary'] as String? ?? '',
+      workSummary: json['workSummary'] as String? ?? '',
+      crewCount: (json['crewCount'] as num?)?.toInt() ?? 0,
+      materialUsageNotes: json['materialUsageNotes'] as String?,
+      delayNotes: json['delayNotes'] as String?,
+      safetyNotes: json['safetyNotes'] as String?,
+      evidencePhotos: parseStringList(json['evidencePhotos']),
+      status: json['status']?.toString() ?? 'PublishedToOwner',
+      pmReviewNotes: json['pmReviewNotes'] as String?,
+      publishedAt: tryParseDateTime(json['publishedAt']),
+    );
+  }
 }

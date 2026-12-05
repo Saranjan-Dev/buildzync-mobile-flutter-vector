@@ -54,6 +54,8 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
         text: msg.text,
         targetLocale: lang,
         formalize: false,
+        threadId: msg.threadId,
+        messageId: msg.id,
       );
       if (!mounted) return;
       setState(() => _translations[cacheKey] = res.translatedText);

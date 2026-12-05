@@ -54,6 +54,25 @@ final class AccountActionsNotifier extends Notifier<AsyncValue<void>> {
       ref.invalidate(accountProfileProvider);
     }
   }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    state = const AsyncLoading();
+    try {
+      await ref
+          .read(accountRepositoryProvider)
+          .changePassword(
+            currentPassword: currentPassword,
+            newPassword: newPassword,
+          );
+      state = const AsyncData(null);
+    } catch (e, st) {
+      state = AsyncError(e, st);
+      rethrow;
+    }
+  }
 }
 
 final accountActionsProvider =

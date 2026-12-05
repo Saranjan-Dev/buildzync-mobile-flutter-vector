@@ -41,15 +41,19 @@ final class UserProfile {
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
-      id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? '',
+      id: json['id'] as String? ?? json['userId'] as String? ?? '',
+      name: json['name'] as String? ?? json['fullName'] as String? ?? '',
       email: json['email'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
       address: json['address'] as String? ?? '',
       nicNumber: json['nicNumber'] as String? ?? '',
       cidaOwnerId: json['cidaOwnerId'] as String? ?? '',
-      profilePhoto: json['profilePhoto'] as String?,
-      preferredLanguage: json['preferredLanguage'] as String? ?? 'en',
+      profilePhoto:
+          json['profilePhoto'] as String? ?? json['profilePhotoUrl'] as String?,
+      preferredLanguage:
+          json['preferredLanguage'] as String? ??
+          json['preferredLocale'] as String? ??
+          'en',
       isAuthenticated: json['isAuthenticated'] as bool? ?? true,
       isGuest: json['isGuest'] as bool? ?? false,
     );

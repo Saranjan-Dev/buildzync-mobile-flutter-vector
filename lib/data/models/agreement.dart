@@ -22,6 +22,8 @@ final class Agreement {
     this.isActivated = false,
     this.declineReason,
     this.rowVersion = 1,
+    this.documentSha256,
+    this.ownerFullName,
   });
 
   final String id;
@@ -40,28 +42,64 @@ final class Agreement {
   final bool isActivated;
   final String? declineReason;
   final int rowVersion;
+  final String? documentSha256;
+  final String? ownerFullName;
 
   bool get isBothPartiesConfirmed => ownerConfirmed && contractorConfirmed;
 
   factory Agreement.fromJson(Map<String, dynamic> json) {
+    final statusStr = json['status']?.toString() ?? '';
+    final activatedAt = tryParseDateTime(json['activatedAt']);
     return Agreement(
-      id: json['id'] as String? ?? '',
+      id: json['id'] as String? ?? json['agreementId'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
       quotationId: json['quotationId'] as String? ?? '',
       quoteVersion: (json['quoteVersion'] as num?)?.toInt() ?? 1,
-      contractorId: json['contractorId'] as String? ?? '',
-      contractorName: json['contractorName'] as String? ?? '',
-      version: (json['version'] as num?)?.toInt() ?? 1,
+      contractorId:
+          json['contractorId'] as String? ?? json['orgId'] as String? ?? '',
+      contractorName:
+          json['contractorName'] as String? ??
+          json['contractorTradingName'] as String? ??
+          '',
+      version:
+          (json['version'] as num?)?.toInt() ??
+          (json['versionNo'] as num?)?.toInt() ??
+          1,
       agreedTotal:
-          Money.tryFromJson(json['agreedTotalMinorUnits']) ?? Money.zero(),
-      agreementDocumentName: json['agreementDocumentName'] as String? ?? '',
-      ownerConfirmed: json['ownerConfirmed'] as bool? ?? false,
-      ownerConfirmedAt: tryParseDateTime(json['ownerConfirmedAt']),
-      contractorConfirmed: json['contractorConfirmed'] as bool? ?? false,
-      contractorConfirmedAt: tryParseDateTime(json['contractorConfirmedAt']),
-      isActivated: json['isActivated'] as bool? ?? false,
-      declineReason: json['declineReason'] as String?,
+          Money.tryFromJson(
+            json['agreedTotalMinorUnits'] ??
+                json['agreedContractSumMinorUnits'],
+          ) ??
+          Money.zero(),
+      agreementDocumentName:
+          json['agreementDocumentName'] as String? ??
+          json['contractRefNo'] as String? ??
+          json['contractDocumentUrl'] as String? ??
+          '',
+      ownerConfirmed:
+          json['ownerConfirmed'] as bool? ??
+          json['ownerSigned'] as bool? ??
+          false,
+      ownerConfirmedAt: tryParseDateTime(
+        json['ownerConfirmedAt'] ?? json['ownerSignedAt'],
+      ),
+      contractorConfirmed:
+          json['contractorConfirmed'] as bool? ??
+          json['contractorSigned'] as bool? ??
+          false,
+      contractorConfirmedAt: tryParseDateTime(
+        json['contractorConfirmedAt'] ?? json['contractorSignedAt'],
+      ),
+      isActivated:
+          json['isActivated'] as bool? ??
+          (activatedAt != null ||
+              normalizeEnumToken(statusStr) == 'activeconfirmed'),
+      declineReason:
+          json['declineReason'] as String? ??
+          json['amendmentReason'] as String?,
       rowVersion: (json['rowVersion'] as num?)?.toInt() ?? 1,
+      documentSha256: json['documentSha256'] as String?,
+      ownerFullName: json['ownerFullName'] as String?,
     );
   }
 

@@ -8,6 +8,7 @@ import 'api_agreement_repository.dart';
 import 'api_approval_repository.dart';
 import 'api_contractor_repository.dart';
 import 'api_document_repository.dart';
+import 'api_file_upload_service.dart';
 import 'api_finance_repository.dart';
 import 'api_handover_repository.dart';
 import 'api_message_repository.dart';
@@ -22,6 +23,7 @@ import 'api_workspace_repository.dart';
 import 'approval_repository.dart';
 import 'contractor_repository.dart';
 import 'document_repository.dart';
+import 'file_upload_service.dart';
 import 'finance_repository.dart';
 import 'handover_repository.dart';
 import 'in_memory_account_repository.dart';
@@ -29,6 +31,7 @@ import 'in_memory_agreement_repository.dart';
 import 'in_memory_approval_repository.dart';
 import 'in_memory_contractor_repository.dart';
 import 'in_memory_document_repository.dart';
+import 'in_memory_file_upload_service.dart';
 import 'in_memory_finance_repository.dart';
 import 'in_memory_handover_repository.dart';
 import 'in_memory_message_repository.dart';
@@ -56,7 +59,7 @@ import 'workspace_repository.dart';
 /// backend in 1 line.
 const bool useLiveOwnerApi = bool.fromEnvironment(
   'USE_LIVE_OWNER_API',
-  defaultValue: false,
+  defaultValue: true,
 );
 
 /// Shared in-memory store instance for local development & tests.
@@ -174,4 +177,11 @@ final ownerAiServiceProvider = Provider<OwnerAiService>((ref) {
     return ApiOwnerAiService(ref.watch(apiClientProvider));
   }
   return InMemoryOwnerAiService(ref.watch(inMemoryOwnerStoreProvider));
+});
+
+final fileUploadServiceProvider = Provider<FileUploadService>((ref) {
+  if (useLiveOwnerApi) {
+    return ApiFileUploadService(ref.watch(apiClientProvider));
+  }
+  return InMemoryFileUploadService(ref.watch(inMemoryOwnerStoreProvider));
 });

@@ -15,7 +15,7 @@ final class ApiAuthRepository implements AuthRepository {
   @override
   Future<AuthResult> signIn(SignInRequest request) {
     return _apiClient.post<AuthResult>(
-      '/auth/sign-in',
+      '/auth/login',
       data: request.toJson(),
       parser: (data) => AuthResult.fromJson(_asMap(data)),
     );
@@ -83,7 +83,7 @@ final class ApiAuthRepository implements AuthRepository {
   @override
   Future<AuthResult> refreshSession(RefreshSessionRequest request) {
     return _apiClient.post<AuthResult>(
-      '/auth/session/refresh',
+      '/auth/refresh',
       data: request.toJson(),
       parser: (data) => AuthResult.fromJson(_asMap(data)),
     );
@@ -91,13 +91,17 @@ final class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() {
-    return _apiClient.post<void>('/auth/sign-out', parser: (_) {});
+    return _apiClient.post<void>(
+      '/auth/logout',
+      data: const <String, dynamic>{},
+      parser: (_) {},
+    );
   }
 
   @override
   Future<UserProfile> fetchCurrentProfile() {
     return _apiClient.get<UserProfile>(
-      '/me',
+      '/auth/me',
       parser: (data) => UserProfile.fromJson(_asMap(data)),
     );
   }
@@ -129,7 +133,7 @@ final class ApiAuthRepository implements AuthRepository {
     GoogleOnboardingRequest request,
   ) {
     return _apiClient.post<GoogleOnboardingReceipt>(
-      '/auth/google/onboarding/complete',
+      '/auth/google/onboarding',
       data: request.toJson(),
       parser: (data) => GoogleOnboardingReceipt.fromJson(_asMap(data)),
     );
