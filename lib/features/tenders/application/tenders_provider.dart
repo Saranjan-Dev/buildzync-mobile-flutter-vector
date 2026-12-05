@@ -34,6 +34,29 @@ final class TenderActionsNotifier extends Notifier<AsyncValue<void>> {
     }
   }
 
+  Future<TenderInvitation> dispatchDirectRequest({
+    required String projectId,
+    required String contractorId,
+    required Set<String> sharedAttachmentIds,
+  }) async {
+    state = const AsyncLoading();
+    try {
+      final created = await ref
+          .read(tenderRepositoryProvider)
+          .dispatchDirectRequest(
+            projectId: projectId,
+            contractorId: contractorId,
+            sharedAttachmentIds: sharedAttachmentIds,
+          );
+      _invalidateProjectScopes(projectId);
+      state = const AsyncData(null);
+      return created;
+    } catch (e, st) {
+      state = AsyncError(e, st);
+      rethrow;
+    }
+  }
+
   Future<List<TenderInvitation>> issueScopeAddendum({
     required String projectId,
     required String note,

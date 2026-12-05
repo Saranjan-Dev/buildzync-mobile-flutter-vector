@@ -7,6 +7,7 @@ import '../../../core/state/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/enums.dart';
 import '../../../data/models/milestone.dart';
+import '../../../shared/ai/execution_ai_widgets.dart';
 import '../../../shared/widgets/document_preview_sheet.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -352,8 +353,9 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
               _MilestoneHeaderCard(milestone: milestone),
               const SizedBox(height: AppTokens.space12),
               if (totalPhotos > 0) ...[
-                _AiVisualMilestoneCard(
-                  milestone: milestone,
+                AiVisualMilestoneCard(
+                  projectId: widget.projectId,
+                  milestoneId: milestone.id,
                   photoCount: totalPhotos,
                 ),
                 const SizedBox(height: AppTokens.space16),
@@ -467,89 +469,6 @@ class _MilestoneHeaderCard extends StatelessWidget {
                 ),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AiVisualMilestoneCard extends StatelessWidget {
-  const _AiVisualMilestoneCard({
-    required this.milestone,
-    required this.photoCount,
-  });
-
-  final Milestone milestone;
-  final int photoCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final readiness = milestone.status == MilestoneStatus.accepted ? 96 : 88;
-    const checks = [
-      'Stage Context Alignment: Verified against WBS scope',
-      'Photo Recency & Completeness: Site evidence attached',
-      'Structural / Surface Visibility: Clear daylight framing',
-      'Defects Pre-Check: No critical visual anomalies detected',
-    ];
-
-    return Card(
-      color: AppColors.infoLight,
-      child: Padding(
-        padding: const EdgeInsets.all(AppTokens.space16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.auto_awesome_outlined, color: AppColors.info),
-                const SizedBox(width: AppTokens.space8),
-                Expanded(
-                  child: Text(
-                    'AI Visual Milestone Pre-Check',
-                    style: AppTypography.cardTitle.copyWith(
-                      color: AppColors.navy,
-                    ),
-                  ),
-                ),
-                StatusPill(
-                  label: '$readiness% Readiness',
-                  foregroundColor: AppColors.info,
-                  backgroundColor: AppColors.surface,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTokens.space8),
-            Text(
-              'Analyzed $photoCount published site photo(s) for stage alignment.',
-              style: AppTypography.caption,
-            ),
-            const SizedBox(height: AppTokens.space8),
-            ...checks.map(
-              (c) => Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.check_rounded,
-                      size: 15,
-                      color: AppColors.info,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(c, style: AppTypography.micro)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AppTokens.space8),
-            Text(
-              'Advisory only: AI photo checks do not replace Owner inspection or engineering sign-off.',
-              style: AppTypography.micro.copyWith(
-                fontStyle: FontStyle.italic,
-                color: AppColors.textSecondary,
-              ),
-            ),
           ],
         ),
       ),

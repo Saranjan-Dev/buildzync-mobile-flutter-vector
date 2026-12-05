@@ -6,6 +6,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/project.dart';
 import '../../../data/repositories/project_repository.dart';
+import '../../../shared/ai/pre_award_ai_widgets.dart';
 import '../../../shared/widgets/document_preview_sheet.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/projects_provider.dart';
@@ -118,112 +119,6 @@ class _CreateProjectBasicScreenState
         setState(() => _isSaving = false);
       }
     }
-  }
-
-  void _openAiScopeWriterSheet() {
-    final hintController = TextEditingController(
-      text: _sizeController.text.trim().isEmpty
-          ? 'Two-storey modern family house with 3 bedrooms and solar provision'
-          : _sizeController.text.trim(),
-    );
-    var voiceLanguage = 'EN';
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTokens.radiusCard),
-        ),
-      ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppTokens.space20,
-                AppTokens.space20,
-                AppTokens.space20,
-                MediaQuery.of(context).viewInsets.bottom + AppTokens.space20,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: AppTokens.space8),
-                      const Expanded(
-                        child: Text(
-                          'AI Scope Writer (Advisory Draft)',
-                          style: AppTypography.cardTitle,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.of(sheetContext).pop(),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppTokens.space8),
-                  const Text(
-                    'Describe your build or choose voice language. Generated text inserts as an editable draft for your review.',
-                    style: AppTypography.caption,
-                  ),
-                  const SizedBox(height: AppTokens.space12),
-                  Wrap(
-                    spacing: AppTokens.space8,
-                    children: ['EN', 'தமிழ்', 'සිංහල'].map((lang) {
-                      return ChoiceChip(
-                        label: Text(lang),
-                        selected: voiceLanguage == lang,
-                        onSelected: (_) =>
-                            setModalState(() => voiceLanguage = lang),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: AppTokens.space12),
-                  TextField(
-                    controller: hintController,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Brief notes / dictated points',
-                      hintText:
-                          'e.g., 2,400 sq ft, 3 bedrooms, courtyard, waterproofing',
-                    ),
-                  ),
-                  const SizedBox(height: AppTokens.space16),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      final note = hintController.text.trim();
-                      final generated =
-                          '$_selectedCategory construction in $_selectedDistrict (${note.isEmpty ? 'standard residential brief' : note}). '
-                          'Includes substructure & foundation works, reinforced concrete frame, masonry walling, waterproofing, concealed MEP rough-in, tiling, sanitaryware, and turnkey finishes per approved drawings.';
-                      _scopeController.text = generated;
-                      Navigator.of(sheetContext).pop();
-                      ScaffoldMessenger.of(this.context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Advisory scope inserted — review and edit before saving.',
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.edit_note_rounded, size: 18),
-                    label: const Text('Insert Editable Draft'),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 
   void _addAttachment({required bool isImage}) {
@@ -361,11 +256,12 @@ class _CreateProjectBasicScreenState
                       'Construction Scope *',
                       style: AppTypography.formLabel,
                     ),
-                    TextButton.icon(
-                      key: const Key('create_basic_ai_scope_button'),
-                      onPressed: _openAiScopeWriterSheet,
-                      icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-                      label: const Text('AI Scope Writer'),
+                    AiScopeWriterButton(
+                      buttonKey: const Key('create_basic_ai_scope_button'),
+                      initialHint: _scopeController.text,
+                      onApplyScope: (generated) {
+                        setState(() => _scopeController.text = generated);
+                      },
                     ),
                   ],
                 ),

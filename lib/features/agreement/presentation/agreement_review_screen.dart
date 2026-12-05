@@ -6,6 +6,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/agreement.dart';
+import '../../../shared/ai/pre_award_ai_widgets.dart';
 import '../../../shared/widgets/document_preview_sheet.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/status_pill.dart';
@@ -221,6 +222,8 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
               ),
               const SizedBox(height: AppTokens.space12),
               const _ContractClausesCard(),
+              const SizedBox(height: AppTokens.space12),
+              AiAgreementExplainerCard(agreementId: agreement.id),
               const SizedBox(height: AppTokens.space12),
               _DualConfirmationStatusCard(agreement: agreement),
               if (agreement.declineReason != null &&

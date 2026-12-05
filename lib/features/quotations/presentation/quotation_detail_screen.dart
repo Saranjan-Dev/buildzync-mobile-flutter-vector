@@ -8,6 +8,7 @@ import '../../../core/state/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/enums.dart';
 import '../../../data/models/quotation.dart';
+import '../../../shared/ai/pre_award_ai_widgets.dart';
 import '../../../shared/widgets/document_preview_sheet.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/status_pill.dart';
@@ -432,10 +433,13 @@ class _QuotationDetailScreenState extends ConsumerState<QuotationDetailScreen> {
                         ),
                       ),
                     ],
-                    if (quote.hasUnpricedItems || quote.exclusions.isNotEmpty) ...[
-                      const SizedBox(height: AppTokens.space12),
-                      _BoqRiskCard(quote: quote),
-                    ],
+                    const SizedBox(height: AppTokens.space12),
+                    AiQuotationRiskCard(
+                      quotationId: quote.id,
+                      onSelectSuggestion: (prompt) {
+                        _clarificationController.text = prompt;
+                      },
+                    ),
                     const SizedBox(height: AppTokens.space16),
                     Text(
                       'Itemized BOQ Breakdown (${quote.lineItems.length})',
@@ -682,55 +686,6 @@ class _QuotationDetailScreenState extends ConsumerState<QuotationDetailScreen> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _BoqRiskCard extends StatelessWidget {
-  const _BoqRiskCard({required this.quote});
-
-  final Quotation quote;
-
-  @override
-  Widget build(BuildContext context) {
-    final unpricedCount = quote.lineItems.where((i) => i.isUnpriced).length;
-    return Container(
-      padding: const EdgeInsets.all(AppTokens.space16),
-      decoration: BoxDecoration(
-        color: AppColors.warningLight,
-        borderRadius: BorderRadius.circular(AppTokens.radiusCard),
-        border: Border.all(color: AppColors.warningBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.warning_amber_rounded,
-                size: 18,
-                color: AppColors.warning,
-              ),
-              const SizedBox(width: AppTokens.space8),
-              Text(
-                'BOQ Risk & Unpriced Check (Advisory)',
-                style: AppTypography.cardTitle.copyWith(color: AppColors.navy),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTokens.space8),
-          if (unpricedCount > 0)
-            Text(
-              '• $unpricedCount BOQ line item(s) marked Unpriced (null) — these are NOT included in the total LKR contract sum.',
-              style: AppTypography.secondaryBody,
-            ),
-          if (quote.exclusions.isNotEmpty)
-            Text(
-              '• ${quote.exclusions.length} explicit exclusion(s) listed by contractor.',
-              style: AppTypography.secondaryBody,
-            ),
-        ],
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../core/localization/app_strings.dart';
 import '../core/state/session_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../features/dashboard/application/dashboard_provider.dart';
+import '../features/notifications/application/notification_provider.dart';
 import '../shared/widgets/global_app_header.dart';
 import 'app_routes.dart';
 
@@ -36,7 +37,10 @@ class GlobalShellScaffold extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     final strings = AppStrings.of(session.localeCode);
     final unreadCount = session.isAuthenticated
-        ? (ref.watch(dashboardProvider).valueOrNull?.unreadPendingCount ?? 0)
+        ? (ref.watch(unreadNotificationsCountProvider) > 0
+              ? ref.watch(unreadNotificationsCountProvider)
+              : (ref.watch(dashboardProvider).valueOrNull?.unreadPendingCount ??
+                    0))
         : 0;
 
     return Scaffold(

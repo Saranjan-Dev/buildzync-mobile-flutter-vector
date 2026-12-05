@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/localization/app_locale.dart';
 import '../core/state/session_provider.dart';
+import '../features/account/presentation/account_settings_screen.dart';
 import '../features/agreement/presentation/agreement_review_screen.dart';
-import '../features/auth/application/auth_notifier.dart';
+import '../features/approvals/presentation/finish_decision_detail_screen.dart';
+import '../features/approvals/presentation/owner_decision_centre_screen.dart';
 import '../features/auth/presentation/auth_workspace_screen.dart';
 import '../features/auth/presentation/language_selection_screen.dart';
 import '../features/auth/presentation/start_screen.dart';
@@ -13,8 +14,12 @@ import '../features/auth/presentation/welcome_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
 import '../features/discovery/presentation/contractor_directory_screen.dart';
 import '../features/discovery/presentation/contractor_profile_screen.dart';
+import '../features/discovery/presentation/direct_contractor_intake_screen.dart';
 import '../features/documents/presentation/document_detail_screen.dart';
 import '../features/finance/presentation/milestone_claim_detail_screen.dart';
+import '../features/handover/presentation/digital_handover_screen.dart';
+import '../features/messages/presentation/project_messages_screen.dart';
+import '../features/notifications/presentation/notification_centre_screen.dart';
 import '../features/progress/presentation/milestone_detail_screen.dart';
 import '../features/projects/presentation/create_project_basic_screen.dart';
 import '../features/projects/presentation/create_project_finance_screen.dart';
@@ -24,8 +29,9 @@ import '../features/quotations/presentation/quotation_detail_screen.dart';
 import '../features/quotations/presentation/quotation_inbox_screen.dart';
 import '../features/tenders/presentation/tender_composer_screen.dart';
 import '../features/tenders/presentation/tender_tracking_screen.dart';
+import '../features/variations/presentation/variation_detail_screen.dart';
+import '../features/variations/presentation/variation_list_screen.dart';
 import '../features/workspace/presentation/project_workspace_overview_screen.dart';
-import '../shared/widgets/feature_placeholder_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
 
@@ -144,53 +150,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.notifications,
-        builder: (context, state) => const FeaturePlaceholderScreen(
-          screenId: 'OWN-SCR-032',
-          title: 'Notification Centre',
-          subtitle: 'Tender, progress, finance, approvals & handover alerts.',
-        ),
+        builder: (context, state) => const NotificationCentreScreen(),
       ),
       GoRoute(
         path: AppRoutes.account,
-        builder: (context, state) {
-          return Consumer(
-            builder: (context, ref, _) {
-              final session = ref.watch(sessionProvider);
-              final locale = AppLocale.fromCode(session.localeCode);
-              return FeaturePlaceholderScreen(
-                screenId: 'OWN-SCR-033',
-                title: 'Account & App Settings',
-                subtitle: session.isAuthenticated
-                    ? 'Signed in as ${session.user?.name ?? 'Owner'} (${session.user?.email ?? ''}).'
-                    : 'Guest browsing mode. Sign in to unlock projects and quotes.',
-                routeParams: {
-                  'mode': session.isAuthenticated ? 'Authenticated' : 'Guest',
-                  'language': locale.displayLabel,
-                },
-                links: [
-                  const PlaceholderRouteLink(
-                    label: 'Change App Language',
-                    location: AppRoutes.language,
-                  ),
-                  if (session.isAuthenticated)
-                    PlaceholderRouteLink(
-                      label: 'Sign Out',
-                      isPrimary: true,
-                      onPressed: () {
-                        ref.read(authNotifierProvider.notifier).signOut();
-                      },
-                    )
-                  else
-                    PlaceholderRouteLink(
-                      label: 'Sign In / Register',
-                      location: AppRoutes.authPath(),
-                      isPrimary: true,
-                    ),
-                ],
-              );
-            },
-          );
-        },
+        builder: (context, state) => const AccountSettingsScreen(),
       ),
       GoRoute(
         path: AppRoutes.contractorProfile,
@@ -203,12 +167,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.contractorDirectIntake,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-008',
-            title: 'Direct Contractor Quote Request',
-            subtitle: 'Direct RFQ intake and draft resume.',
-            routeParams: {'contractorId': id},
-          );
+          return DirectContractorIntakeScreen(contractorId: id);
         },
       ),
       GoRoute(
@@ -338,13 +297,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.ownerDecisions,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-026',
-            title: 'Owner Decision Centre',
-            subtitle:
-                'Curated finish packages and standard material approvals.',
-            routeParams: {'projectId': id},
-          );
+          return OwnerDecisionCentreScreen(projectId: id);
         },
       ),
       GoRoute(
@@ -352,24 +305,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final decId = state.pathParameters['decId'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-027',
-            title: 'Finish / Material Decision Detail',
-            subtitle: 'Select curated option and record advance remittance.',
-            routeParams: {'projectId': id, 'decisionId': decId},
-          );
+          return FinishDecisionDetailScreen(projectId: id, decisionId: decId);
         },
       ),
       GoRoute(
         path: AppRoutes.variations,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-028',
-            title: 'Scope Variations',
-            subtitle: 'Review and request contract scope variations.',
-            routeParams: {'projectId': id},
-          );
+          return VariationListScreen(projectId: id);
         },
       ),
       GoRoute(
@@ -377,38 +320,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final varId = state.pathParameters['varId'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-029',
-            title: 'Variation Detail & Decision',
-            subtitle: 'Inspect cost/schedule impact & approve or reject.',
-            routeParams: {'projectId': id, 'variationId': varId},
-          );
+          return VariationDetailScreen(projectId: id, variationId: varId);
         },
       ),
       GoRoute(
         path: AppRoutes.projectMessages,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-030',
-            title: 'Project Messages',
-            subtitle:
-                'Confirmation-gated Owner–Contractor communication thread.',
-            routeParams: {'projectId': id},
-          );
+          return ProjectMessagesScreen(projectId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.digitalHandover,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return FeaturePlaceholderScreen(
-            screenId: 'OWN-SCR-031',
-            title: 'Digital Handover & Review',
-            subtitle:
-                'Certify completion, return for rectification, or review firm.',
-            routeParams: {'projectId': id},
-          );
+          return DigitalHandoverScreen(projectId: id);
         },
       ),
 

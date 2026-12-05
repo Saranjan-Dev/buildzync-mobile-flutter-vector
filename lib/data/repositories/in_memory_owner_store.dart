@@ -1,13 +1,18 @@
 import '../../core/money/money.dart';
 import '../models/agreement.dart';
+import '../models/communication.dart';
 import '../models/contractor.dart';
+import '../models/decision.dart';
 import '../models/document.dart';
 import '../models/enums.dart';
 import '../models/finance.dart';
+import '../models/handover.dart';
 import '../models/milestone.dart';
 import '../models/project.dart';
 import '../models/quotation.dart';
 import '../models/tender.dart';
+import '../models/user_profile.dart';
+import '../models/variation.dart';
 
 /// Coherent in-memory backing store for Owner repositories during local
 /// development and widget/unit tests. Never imported directly by UI widgets.
@@ -32,6 +37,22 @@ final class InMemoryOwnerStore {
   final List<MilestoneClaim> milestoneClaims = [];
   final List<ExternalPaymentRecord> externalPayments = [];
   final List<ProjectDocument> documents = [];
+  final List<VariationRequest> variations = [];
+  final List<OwnerDecisionItem> decisions = [];
+  final List<DigitalHandover> handovers = [];
+  final List<ChatMessage> messages = [];
+  final List<AppNotification> notifications = [];
+  UserProfile ownerProfile = const UserProfile(
+    id: 'usr_owner_01',
+    name: 'Amal Wickramasinghe',
+    email: 'amal.wickrama@buildzync.lk',
+    phone: '+94 77 458 2190',
+    address: 'No. 42, Hokandara South, Thalawathugoda',
+    nicNumber: '198814203892',
+    preferredLanguage: 'en',
+    isAuthenticated: true,
+    isGuest: false,
+  );
 
   Future<void> delay() async {
     if (_simulatedLatency > Duration.zero) {
@@ -986,6 +1007,293 @@ final class InMemoryOwnerStore {
             acknowledgedAt: DateTime.utc(2026, 4, 10, 11, 45),
           ),
         ],
+      ),
+    ]);
+
+    decisions.addAll([
+      OwnerDecisionItem(
+        id: 'dec_01',
+        projectId: 'proj_active_01',
+        title: 'Living & Dining Floor Porcelain Tiles',
+        category: 'Flooring & Finishes',
+        dueDate: DateTime.utc(2026, 12, 18),
+        version: 1,
+        decisionResult: DecisionResult.pending,
+        options: [
+          DecisionOption(
+            id: 'opt_lanka_matte',
+            name: 'Lanka Tiles Matte 600x600 (Sandstone)',
+            specification: 'Rectified porcelain · R10 slip rating · Base BOQ allowance',
+            costImpact: Money.zero(),
+            timeImpactDays: 0,
+            imageUrl: 'assets/finishes/lanka_matte.jpg',
+            isRecommended: true,
+          ),
+          DecisionOption(
+            id: 'opt_rocell_crema',
+            name: 'Rocell Crema Marfil 800x800',
+            specification: 'Polished porcelain · High-gloss architectural grade',
+            costImpact: Money.fromMajorUnits(420000),
+            timeImpactDays: 3,
+            imageUrl: 'assets/finishes/rocell_crema.jpg',
+            isRecommended: false,
+          ),
+          DecisionOption(
+            id: 'opt_italian_travertine',
+            name: 'Imported Italian Travertine Look 900x900',
+            specification: 'Matte textured slab · Requires 10-day import lead time',
+            costImpact: Money.fromMajorUnits(890000),
+            timeImpactDays: 10,
+            imageUrl: 'assets/finishes/travertine.jpg',
+            isRecommended: false,
+          ),
+        ],
+      ),
+      OwnerDecisionItem(
+        id: 'dec_02',
+        projectId: 'proj_active_01',
+        title: 'Master Bath Sanitaryware Package',
+        category: 'Plumbing Fixtures',
+        dueDate: DateTime.utc(2026, 12, 10),
+        version: 2,
+        isDecided: true,
+        selectedOptionId: 'opt_rocell_bath',
+        selectedOptionName: 'Rocell Urban Suite (Concealed Cistern)',
+        decisionResult: DecisionResult.approved,
+        ownerNotes: 'Approved concealed cistern model for master suite.',
+        options: [
+          DecisionOption(
+            id: 'opt_rocell_bath',
+            name: 'Rocell Urban Suite (Concealed Cistern)',
+            specification: 'Wall-hung WC + soft-close + brushed nickel mixer',
+            costImpact: Money.fromMajorUnits(350000),
+            timeImpactDays: 0,
+            isRecommended: true,
+          ),
+          DecisionOption(
+            id: 'opt_american_std',
+            name: 'American Standard Acacia Evolution',
+            specification: 'Floor-mounted rimless suite + chrome mixer',
+            costImpact: Money.fromMajorUnits(210000),
+            timeImpactDays: 2,
+          ),
+        ],
+        claimStatus: DecisionClaimStatus.claimSubmitted,
+        claimedAmount: Money.fromMajorUnits(350000),
+      ),
+      OwnerDecisionItem(
+        id: 'dec_03',
+        projectId: 'proj_active_01',
+        title: 'Roofing Sheet & Thermal Insulation Spec',
+        category: 'Roofing Materials',
+        dueDate: DateTime.utc(2026, 12, 22),
+        version: 1,
+        decisionResult: DecisionResult.pending,
+        isStandardApproval: true,
+        standardMaterialName: 'Zn/Al Colorbond 0.47mm + Double Bubble Foil',
+        standardSpecification:
+            'AZ150 Zinc-Aluminium profile in Charcoal Grey with 8mm double-sided reflective foil insulation.',
+        standardQty: 240,
+        standardUnit: 'sq m',
+        estimatedCost: Money.fromMajorUnits(1180000),
+      ),
+    ]);
+
+    variations.addAll([
+      VariationRequest(
+        id: 'var_01',
+        projectId: 'proj_active_01',
+        originRole: 'ContractorPM',
+        workItem: 'VO-01 · Solar Net-Metering Sub-DB & Conduit',
+        workPackageId: 'wp_mep_01',
+        description:
+            'Add 5kW hybrid inverter sub-distribution board, surge protection device, and roof-to-meter DC conduit sleeves.',
+        reason:
+            'Provision requested during electrical rough-in before slab plastering.',
+        status: VariationStatus.assessed,
+        assessmentVersion: 1,
+        assessedCostImpact: Money.fromMajorUnits(485000),
+        assessedTimeImpactDays: 4,
+        contractorNotes:
+            'Includes Schneider SPD, 25mm heavy-gauge PVC conduits, and earthing rod.',
+        appliedToContract: false,
+        createdAt: DateTime.utc(2026, 12, 1, 9, 30),
+        assessedAt: DateTime.utc(2026, 12, 2, 14, 15),
+        rowVersion: 2,
+      ),
+      VariationRequest(
+        id: 'var_02',
+        projectId: 'proj_active_01',
+        originRole: 'Owner',
+        workItem: 'VO-02 · Courtyard Timber Pergola Extension',
+        description:
+            'Extend rear courtyard treated Kempas timber pergola by 1.2m with polycarbonate weather cover.',
+        reason: 'Owner requested extra shaded outdoor dining space.',
+        status: VariationStatus.assessmentPending,
+        assessmentVersion: 1,
+        appliedToContract: false,
+        createdAt: DateTime.utc(2026, 12, 3, 16, 0),
+        rowVersion: 1,
+      ),
+      VariationRequest(
+        id: 'var_03',
+        projectId: 'proj_active_01',
+        originRole: 'ContractorPM',
+        workItem: 'VO-03 · Cantilever Balcony Reinforcement Upgrade',
+        description:
+            'Increase balcony overhang from 1.0m to 1.4m with additional T16 top reinforcement bars.',
+        reason: 'Architectural revision Rev 3.0 structural compliance.',
+        status: VariationStatus.approved,
+        assessmentVersion: 1,
+        assessedCostImpact: Money.fromMajorUnits(450000),
+        assessedTimeImpactDays: 2,
+        contractorNotes: 'Approved prior to Stage 2 concrete pour.',
+        appliedToContract: true,
+        createdAt: DateTime.utc(2026, 10, 12, 10, 0),
+        assessedAt: DateTime.utc(2026, 10, 14, 11, 0),
+        rowVersion: 3,
+      ),
+    ]);
+
+    handovers.addAll([
+      DigitalHandover(
+        id: 'ho_01',
+        projectId: 'proj_active_01',
+        version: 'v1.0',
+        status: HandoverStatus.submitted,
+        submissionDate: DateTime.utc(2026, 12, 4, 15, 0),
+        checklistItems: const [
+          'Final architectural & MEP walk-through completed',
+          'Main DB, earthing & RCD trip test verified',
+          'Roof waterproofing 48-hour ponding test passed',
+          'All doors, locks & window hardware keys tagged',
+          'Site debris cleared & deep cleaning completed',
+        ],
+        completedChecklist: const [
+          'Final architectural & MEP walk-through completed',
+          'Main DB, earthing & RCD trip test verified',
+          'Roof waterproofing 48-hour ponding test passed',
+          'All doors, locks & window hardware keys tagged',
+        ],
+        warrantyDocuments: const [
+          'Waterproofing_10Yr_Warranty_Apex.pdf',
+          'Electrical_Switchgear_Warranty_Card.pdf',
+        ],
+        manualDocuments: const [
+          'Homeowner_MEP_Maintenance_Manual.pdf',
+        ],
+        asBuiltDocuments: const [
+          'AsBuilt_Architectural_Plans_Final.pdf',
+          'AsBuilt_Plumbing_Electrical_Layout.pdf',
+        ],
+        outstandingDefects: const [
+          'Touch-up matte emulsion paint on stairwell skirting (scheduled prior to final sign-off)',
+        ],
+        rowVersion: 1,
+      ),
+    ]);
+
+    messages.addAll([
+      ChatMessage(
+        id: 'msg_01',
+        projectId: 'proj_active_01',
+        senderName: 'Eng. Kasun Perera',
+        senderRole: 'ContractorPM',
+        text:
+            'Good morning Mr. Amal, Stage 2 RC frame valuation CLM-2026-002 and updated Rev 3.0 drawings have been published for your review.',
+        linkedRecordType: 'Document',
+        linkedRecordId: 'doc_arch_01',
+        timestamp: DateTime.utc(2026, 12, 2, 10, 30),
+      ),
+      ChatMessage(
+        id: 'msg_02',
+        projectId: 'proj_active_01',
+        senderName: 'Amal Wickramasinghe',
+        senderRole: 'Owner',
+        text:
+            'Thank you Kasun. I have reviewed the drawings and will check the living room porcelain tile options this afternoon.',
+        timestamp: DateTime.utc(2026, 12, 2, 14, 10),
+      ),
+      ChatMessage(
+        id: 'msg_03',
+        projectId: 'proj_active_01',
+        senderName: 'Eng. Kasun Perera',
+        senderRole: 'ContractorPM',
+        text:
+            'Please also inspect Variation VO-01 for the solar net-metering sub-DB so our electrician can lay the sleeves before plastering.',
+        attachmentName: 'VO-01_Solar_Conduit_Quote.pdf',
+        linkedRecordType: 'Variation',
+        linkedRecordId: 'var_01',
+        timestamp: DateTime.utc(2026, 12, 3, 9, 45),
+      ),
+    ]);
+
+    notifications.addAll([
+      AppNotification(
+        id: 'notif_01',
+        title: 'Finish Selection Due: Living & Dining Tiles',
+        message:
+            'Apex Heritage Builders curated 3 tile options for your sign-off.',
+        category: NotificationCategory.approvals,
+        targetRoute: '/project/proj_active_01/actions/decisions/dec_01',
+        relatedEntityId: 'dec_01',
+        timestamp: DateTime.utc(2026, 12, 4, 8, 30),
+        isRead: false,
+      ),
+      AppNotification(
+        id: 'notif_02',
+        title: 'Variation VO-01 Assessed (+LKR 485,000)',
+        message:
+            'Solar Net-Metering Sub-DB variation has been priced and awaits your formal decision.',
+        category: NotificationCategory.approvals,
+        targetRoute: '/project/proj_active_01/actions/variations/var_01',
+        relatedEntityId: 'var_01',
+        timestamp: DateTime.utc(2026, 12, 3, 14, 20),
+        isRead: false,
+      ),
+      AppNotification(
+        id: 'notif_03',
+        title: 'Stage 2 Claim Submitted (CLM-2026-002)',
+        message:
+            'LKR 8,990,000 milestone claim submitted with QS valuation sheet.',
+        category: NotificationCategory.finance,
+        targetRoute: '/project/proj_active_01/finance/claim/claim_02_super',
+        relatedEntityId: 'claim_02_super',
+        timestamp: DateTime.utc(2026, 12, 3, 11, 35),
+        isRead: false,
+      ),
+      AppNotification(
+        id: 'notif_04',
+        title: 'Digital Handover Package v1.0 Published',
+        message:
+            'Inspect checklist, warranties, and as-built drawings to acknowledge handover.',
+        category: NotificationCategory.handover,
+        targetRoute: '/project/proj_active_01/actions/handover',
+        relatedEntityId: 'ho_01',
+        timestamp: DateTime.utc(2026, 12, 4, 15, 5),
+        isRead: false,
+      ),
+      AppNotification(
+        id: 'notif_05',
+        title: 'Stage 2 Task Photos Ready for Inspection',
+        message:
+            'First floor beam & slab reinforcement photos published by PM.',
+        category: NotificationCategory.progress,
+        targetRoute: '/project/proj_active_01/progress/ms_02_super',
+        relatedEntityId: 'ms_02_super',
+        timestamp: DateTime.utc(2026, 12, 1, 16, 0),
+        isRead: true,
+      ),
+      AppNotification(
+        id: 'notif_06',
+        title: '2 Competitive Quotes Received for Kandy Villa',
+        message:
+            'Compare itemized BOQs in Quotation Inbox for Kandy Hillside Villa.',
+        category: NotificationCategory.tender,
+        targetRoute: '/project/proj_tender_02/tenders/quotes',
+        relatedEntityId: 'proj_tender_02',
+        timestamp: DateTime.utc(2026, 11, 29, 12, 0),
+        isRead: true,
       ),
     ]);
   }

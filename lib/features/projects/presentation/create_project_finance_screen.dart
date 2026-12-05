@@ -8,6 +8,7 @@ import '../../../core/money/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/project.dart';
 import '../../../data/repositories/project_repository.dart';
+import '../../../shared/ai/pre_award_ai_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/projects_provider.dart';
 
@@ -142,12 +143,7 @@ class _CreateProjectFinanceScreenState
               : null;
 
           final budgetVal = _parsePositiveInt(_budgetController.text) ?? 0;
-          final advisoryLow = budgetVal > 0
-              ? Money.fromMajorUnits((budgetVal * 0.92).round())
-              : Money.fromMajorUnits(18000000);
-          final advisoryHigh = budgetVal > 0
-              ? Money.fromMajorUnits((budgetVal * 1.15).round())
-              : Money.fromMajorUnits(26000000);
+          final budgetMoney = Money.fromMajorUnits(budgetVal);
 
           return Form(
             key: _formKey,
@@ -264,43 +260,11 @@ class _CreateProjectFinanceScreenState
                   ),
                 ],
                 const SizedBox(height: AppTokens.space16),
-                Card(
-                  color: AppColors.infoLight,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppTokens.space16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.insights_rounded,
-                              size: 18,
-                              color: AppColors.info,
-                            ),
-                            const SizedBox(width: AppTokens.space8),
-                            Text(
-                              'AI Budget Sanity Check (Advisory)',
-                              style: AppTypography.cardTitle.copyWith(
-                                color: AppColors.navy,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppTokens.space8),
-                        Text(
-                          'Indicative market band for ${project.category} builds in ${project.district}: '
-                          '${CurrencyFormatter.formatLkr(advisoryLow)} – ${CurrencyFormatter.formatLkr(advisoryHigh)}.',
-                          style: AppTypography.secondaryBody,
-                        ),
-                        const SizedBox(height: AppTokens.space4),
-                        const Text(
-                          'Advisory guidance only — you retain full control of your target budget.',
-                          style: AppTypography.micro,
-                        ),
-                      ],
-                    ),
-                  ),
+                AiBudgetSanityCard(
+                  district: project.district,
+                  category: project.category,
+                  sizeDescription: project.sizeDescription,
+                  ownerBudget: budgetMoney,
                 ),
                 const SizedBox(height: AppTokens.space24),
                 ElevatedButton(

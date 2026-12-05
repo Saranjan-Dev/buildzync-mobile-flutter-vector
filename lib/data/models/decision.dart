@@ -125,6 +125,47 @@ final class OwnerDecisionItem {
 
   bool get isFinishChoice => !isStandardApproval;
 
+  OwnerDecisionItem copyWith({
+    int? version,
+    bool? isDecided,
+    String? selectedOptionId,
+    String? selectedOptionName,
+    DecisionResult? decisionResult,
+    String? ownerNotes,
+    DecisionClaimStatus? claimStatus,
+    Money? claimedAmount,
+    String? paymentBankName,
+    String? paymentReferenceNumber,
+    DateTime? paymentSentDate,
+  }) {
+    return OwnerDecisionItem(
+      id: id,
+      projectId: projectId,
+      title: title,
+      category: category,
+      dueDate: dueDate,
+      version: version ?? this.version,
+      isDecided: isDecided ?? this.isDecided,
+      selectedOptionId: selectedOptionId ?? this.selectedOptionId,
+      selectedOptionName: selectedOptionName ?? this.selectedOptionName,
+      decisionResult: decisionResult ?? this.decisionResult,
+      ownerNotes: ownerNotes ?? this.ownerNotes,
+      options: options,
+      isStandardApproval: isStandardApproval,
+      standardMaterialName: standardMaterialName,
+      standardSpecification: standardSpecification,
+      standardQty: standardQty,
+      standardUnit: standardUnit,
+      estimatedCost: estimatedCost,
+      claimStatus: claimStatus ?? this.claimStatus,
+      claimedAmount: claimedAmount ?? this.claimedAmount,
+      paymentBankName: paymentBankName ?? this.paymentBankName,
+      paymentReferenceNumber:
+          paymentReferenceNumber ?? this.paymentReferenceNumber,
+      paymentSentDate: paymentSentDate ?? this.paymentSentDate,
+    );
+  }
+
   factory OwnerDecisionItem.fromJson(Map<String, dynamic> json) {
     final rawOptions = json['options'] as List<dynamic>? ?? const [];
     return OwnerDecisionItem(

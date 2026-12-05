@@ -81,11 +81,41 @@ final class InMemoryWorkspaceRepository implements WorkspaceRepository {
         )
         .length;
 
+    final pendingDecisionsCount = _store.decisions
+        .where((d) => d.projectId == projectId)
+        .where(
+          (d) =>
+              d.decisionResult == DecisionResult.pending ||
+              (d.decisionResult == DecisionResult.approved &&
+                  d.claimStatus == DecisionClaimStatus.claimSubmitted),
+        )
+        .length;
+
+    final pendingVariationsCount = _store.variations
+        .where((v) => v.projectId == projectId)
+        .where(
+          (v) =>
+              v.status == VariationStatus.assessed ||
+              (v.status == VariationStatus.proposed &&
+                  v.originRole == 'ContractorPM'),
+        )
+        .length;
+
+    final projectHandover = _store.handovers
+        .where((h) => h.projectId == projectId)
+        .firstOrNull;
+
     final isHandoverReady =
         project.status == ProjectStatus.completed ||
         project.status == ProjectStatus.handedOver ||
+        projectHandover?.status == HandoverStatus.submitted ||
+        projectHandover?.status == HandoverStatus.underReview ||
         (projectMilestones.isNotEmpty &&
             acceptedMilestones == projectMilestones.length);
+
+    final messageCount = _store.messages
+        .where((m) => m.projectId == projectId && m.senderRole != 'Owner')
+        .length;
 
     return ProjectWorkspaceSummary(
       project: project,
@@ -99,9 +129,9 @@ final class InMemoryWorkspaceRepository implements WorkspaceRepository {
       currentStagePercent: currentStage?.reportedPercentComplete ?? 0,
       pendingClaimsCount: pendingClaimsCount,
       pendingDocumentsCount: pendingDocsCount,
-      pendingDecisionsCount: project.status == ProjectStatus.active ? 2 : 0,
-      pendingVariationsCount: project.status == ProjectStatus.active ? 1 : 0,
-      unreadMessagesCount: project.status == ProjectStatus.active ? 1 : 0,
+      pendingDecisionsCount: pendingDecisionsCount,
+      pendingVariationsCount: pendingVariationsCount,
+      unreadMessagesCount: messageCount > 0 ? 1 : 0,
       isHandoverReady: isHandoverReady,
     );
   }
